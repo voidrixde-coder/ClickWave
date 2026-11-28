@@ -1,0 +1,37 @@
+{
+ "id": "logi-g502-tief",
+ "name": "Logitech G502 · Tief",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   28
+  ],
+  "right": [
+   0,
+   28
+  ],
+  "wheel": [
+   415,
+   261
+  ],
+  "left-up": [
+   57,
+   52
+  ],
+  "right-up": [
+   281,
+   104
+  ]
+ },
+ "type": "mouse",
+ "origin": "variant",
+ "source": "DSP-Variante „Tief“ von Logitech G502",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++",
+  "Tief"
+ ]
+}

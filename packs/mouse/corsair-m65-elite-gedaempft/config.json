@@ -1,0 +1,37 @@
+{
+ "id": "corsair-m65-elite-gedaempft",
+ "name": "Corsair M65 Elite · Gedämpft",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   61
+  ],
+  "right": [
+   148,
+   51
+  ],
+  "wheel": [
+   311,
+   66
+  ],
+  "left-up": [
+   90,
+   29
+  ],
+  "right-up": [
+   229,
+   53
+  ]
+ },
+ "type": "mouse",
+ "origin": "variant",
+ "source": "DSP-Variante „Gedämpft“ von Corsair M65 Elite",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++",
+  "Gedämpft"
+ ]
+}

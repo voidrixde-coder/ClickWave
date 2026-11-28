@@ -1,0 +1,36 @@
+{
+ "id": "corsair-m65-elite",
+ "name": "Corsair M65 Elite",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   61
+  ],
+  "right": [
+   150,
+   51
+  ],
+  "wheel": [
+   313,
+   67
+  ],
+  "left-up": [
+   90,
+   30
+  ],
+  "right-up": [
+   230,
+   54
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes++ (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++"
+ ]
+}

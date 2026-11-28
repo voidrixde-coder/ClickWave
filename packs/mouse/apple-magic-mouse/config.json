@@ -1,0 +1,32 @@
+{
+ "id": "apple-magic-mouse",
+ "name": "Apple Magic Mouse",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   150
+  ],
+  "right": [
+   356,
+   150
+  ],
+  "left-up": [
+   179,
+   147
+  ],
+  "right-up": [
+   536,
+   147
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes++ (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++"
+ ]
+}

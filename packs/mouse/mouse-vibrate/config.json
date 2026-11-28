@@ -1,0 +1,32 @@
+{
+ "id": "mouse-vibrate",
+ "name": "Vibration",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   223
+  ],
+  "right": [
+   542,
+   223
+  ],
+  "left-up": [
+   252,
+   261
+  ],
+  "right-up": [
+   794,
+   261
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes"
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "id": "amazon-gaming",
+ "name": "Amazon Gaming Mouse",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   75
+  ],
+  "right": [
+   219,
+   72
+  ],
+  "left-up": [
+   104,
+   85
+  ],
+  "right-up": [
+   321,
+   77
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes++ (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++"
+ ]
+}

@@ -1,0 +1,248 @@
+{
+ "id": "soft-switch",
+ "name": "Soft Switch",
+ "type": "controller",
+ "key_define_type": "single",
+ "sound": "sound.wav",
+ "defines": {
+  "south": [
+   0,
+   81
+  ],
+  "south-up": [
+   93,
+   45
+  ],
+  "east": [
+   150,
+   81
+  ],
+  "east-up": [
+   243,
+   45
+  ],
+  "west": [
+   300,
+   81
+  ],
+  "west-up": [
+   393,
+   45
+  ],
+  "north": [
+   450,
+   81
+  ],
+  "north-up": [
+   543,
+   45
+  ],
+  "leftShoulder": [
+   600,
+   81
+  ],
+  "rightShoulder": [
+   600,
+   81
+  ],
+  "leftShoulder-up": [
+   693,
+   45
+  ],
+  "rightShoulder-up": [
+   693,
+   45
+  ],
+  "leftTrigger": [
+   750,
+   95
+  ],
+  "rightTrigger": [
+   750,
+   95
+  ],
+  "leftTrigger-up": [
+   857,
+   59
+  ],
+  "rightTrigger-up": [
+   857,
+   59
+  ],
+  "back": [
+   928,
+   81
+  ],
+  "start": [
+   928,
+   81
+  ],
+  "guide": [
+   928,
+   81
+  ],
+  "back-up": [
+   1021,
+   45
+  ],
+  "start-up": [
+   1021,
+   45
+  ],
+  "guide-up": [
+   1021,
+   45
+  ],
+  "leftStick": [
+   1078,
+   81
+  ],
+  "rightStick": [
+   1078,
+   81
+  ],
+  "leftStick-up": [
+   1171,
+   45
+  ],
+  "rightStick-up": [
+   1171,
+   45
+  ],
+  "dpadUp": [
+   1228,
+   81
+  ],
+  "dpadDown": [
+   1228,
+   81
+  ],
+  "dpadLeft": [
+   1228,
+   81
+  ],
+  "dpadRight": [
+   1228,
+   81
+  ],
+  "dpadUp-up": [
+   1321,
+   45
+  ],
+  "dpadDown-up": [
+   1321,
+   45
+  ],
+  "dpadLeft-up": [
+   1321,
+   45
+  ],
+  "dpadRight-up": [
+   1321,
+   45
+  ],
+  "leftStickUp": [
+   1378,
+   81
+  ],
+  "leftStickDown": [
+   1378,
+   81
+  ],
+  "leftStickLeft": [
+   1378,
+   81
+  ],
+  "leftStickRight": [
+   1378,
+   81
+  ],
+  "rightStickUp": [
+   1378,
+   81
+  ],
+  "rightStickDown": [
+   1378,
+   81
+  ],
+  "rightStickLeft": [
+   1378,
+   81
+  ],
+  "rightStickRight": [
+   1378,
+   81
+  ],
+  "leftStickUp-up": [
+   1471,
+   45
+  ],
+  "leftStickDown-up": [
+   1471,
+   45
+  ],
+  "leftStickLeft-up": [
+   1471,
+   45
+  ],
+  "leftStickRight-up": [
+   1471,
+   45
+  ],
+  "rightStickUp-up": [
+   1471,
+   45
+  ],
+  "rightStickDown-up": [
+   1471,
+   45
+  ],
+  "rightStickLeft-up": [
+   1471,
+   45
+  ],
+  "rightStickRight-up": [
+   1471,
+   45
+  ],
+  "paddle1": [
+   1528,
+   81
+  ],
+  "paddle2": [
+   1528,
+   81
+  ],
+  "paddle3": [
+   1528,
+   81
+  ],
+  "paddle4": [
+   1528,
+   81
+  ],
+  "paddle1-up": [
+   1621,
+   45
+  ],
+  "paddle2-up": [
+   1621,
+   45
+  ],
+  "paddle3-up": [
+   1621,
+   45
+  ],
+  "paddle4-up": [
+   1621,
+   45
+  ]
+ },
+ "origin": "synth",
+ "source": "ClickWave",
+ "license": "MIT",
+ "tags": [
+  "Synth",
+  "Controller"
+ ]
+}

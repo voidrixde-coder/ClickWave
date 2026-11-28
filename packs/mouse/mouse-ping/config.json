@@ -1,0 +1,32 @@
+{
+ "id": "mouse-ping",
+ "name": "Ping",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   36
+  ],
+  "right": [
+   126,
+   34
+  ],
+  "left-up": [
+   65,
+   31
+  ],
+  "right-up": [
+   189,
+   30
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes"
+ ]
+}

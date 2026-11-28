@@ -1,0 +1,44 @@
+{
+ "id": "synth-optischer-klick",
+ "name": "Synth Optischer Klick",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   140
+  ],
+  "right": [
+   270,
+   140
+  ],
+  "wheel": [
+   810,
+   50
+  ],
+  "middle": [
+   540,
+   140
+  ],
+  "left-up": [
+   170,
+   70
+  ],
+  "right-up": [
+   440,
+   70
+  ],
+  "middle-up": [
+   710,
+   70
+  ]
+ },
+ "type": "mouse",
+ "origin": "synth",
+ "source": "Synthetisch erzeugt (Python/NumPy)",
+ "license": "CC0",
+ "tags": [
+  "Synth"
+ ]
+}

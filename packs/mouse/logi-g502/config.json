@@ -1,0 +1,36 @@
+{
+ "id": "logi-g502",
+ "name": "Logitech G502",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   52,
+   43
+  ],
+  "right": [
+   52,
+   43
+  ],
+  "wheel": [
+   361,
+   214
+  ],
+  "left-up": [
+   52,
+   43
+  ],
+  "right-up": [
+   247,
+   85
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes++ (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++"
+ ]
+}

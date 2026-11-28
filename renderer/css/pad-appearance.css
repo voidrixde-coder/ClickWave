@@ -1,0 +1,193 @@
+/* Shared placement with family-specific finishes and front plates. */
+.gamepad {
+  --pad-material: #dedee9;
+  --pad-grip: #a5a6b4;
+  --pad-color: color-mix(in oklab, var(--pad-material), var(--palette) calc(var(--tint) * .90));
+  --pad-grip-color: color-mix(in oklab, var(--pad-grip), var(--palette) calc(var(--tint) * .74));
+  --pad-dark: color-mix(in oklab, #242630, var(--palette) calc(var(--tint) * .66));
+  --pad-rim: color-mix(in oklab, #11121a, var(--palette) calc(var(--tint) * .65));
+  --pad-engraving: color-mix(in oklab, #f6f5fa, var(--palette) calc(var(--tint) * .31));
+  --pad-shadow: color-mix(in srgb, var(--pad-rim) 55%, transparent);
+  position: relative;
+  width: 100%;
+  max-width: 408px;
+  aspect-ratio: auto;
+  container-type: inline-size;
+  user-select: none;
+}
+
+.gamepad[data-family="playstation"] {
+  --pad-material: #f0eff5;
+  --pad-grip: #d3d3df;
+}
+
+.gamepad[data-family="nintendo"] {
+  --pad-material: #41434e;
+  --pad-grip: #31343c;
+}
+
+.gamepad[data-family="generic"] {
+  --pad-material: #77778b;
+  --pad-grip: #4e5063;
+}
+
+.pad-figure { position: relative; aspect-ratio: 14 / 9; isolation: isolate; }
+.pad-shell, .pad-controls { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pad-shell { overflow: visible; filter: drop-shadow(0 5px 6px var(--shadow)); }
+
+.pad-body-top { stop-color: color-mix(in oklab, var(--pad-color), #fff 33%); }
+.pad-body-mid { stop-color: var(--pad-color); }
+.pad-body-end { stop-color: color-mix(in oklab, var(--pad-color), var(--pad-rim) 42%); }
+.pad-grip-top { stop-color: color-mix(in oklab, var(--pad-grip-color), #fff 18%); }
+.pad-grip-mid { stop-color: var(--pad-grip-color); }
+.pad-grip-end { stop-color: color-mix(in oklab, var(--pad-grip-color), var(--pad-dark) 38%); }
+.pad-insert-top { stop-color: color-mix(in oklab, var(--pad-dark), #fff 14%); }
+.pad-insert-mid { stop-color: var(--pad-dark); }
+.pad-insert-end { stop-color: var(--pad-rim); }
+.pad-body-depth { fill: color-mix(in oklab, var(--pad-color), var(--pad-rim) 65%); stroke: var(--pad-rim); }
+.pad-body-outline { stroke: color-mix(in oklab, var(--pad-color), #fff 32%); stroke-width: 1.3; }
+.pad-grip-panel { stroke: color-mix(in oklab, var(--pad-grip-color), var(--pad-rim) 22%); stroke-width: 1; }
+.pad-grip-texture { opacity: .56; }
+.pad-shell pattern circle { fill: var(--pad-rim); }
+.pad-inset-plate { stroke: var(--pad-rim); stroke-opacity: .60; }
+.pad-crown { fill: none; stroke: var(--pad-dark); stroke-width: 11; stroke-linecap: round; }
+.pad-hand-bevel { fill: none; stroke: #fff; stroke-opacity: .31; stroke-width: 1.6; stroke-linecap: round; }
+.pad-stick-well { fill: var(--pad-rim); stroke: var(--pad-grip-color); stroke-width: 1.7; }
+.pad-touch-top { stop-color: color-mix(in oklab, var(--pad-color), #fff 54%); }
+.pad-touch-mid { stop-color: color-mix(in oklab, var(--pad-color), #fff 18%); }
+.pad-touch-end { stop-color: color-mix(in oklab, var(--pad-color), var(--pad-rim) 24%); }
+.pad-touch-surface { stroke: color-mix(in oklab, var(--pad-color), var(--pad-rim) 25%); stroke-width: 1.25; }
+.gamepad[data-family="playstation"] .pad-inset-plate { fill: var(--pad-dark); }
+.pad-edge-light {
+  fill: none;
+  stroke: color-mix(in oklab, var(--palette), #f6f6ff 33%);
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 3px var(--palette));
+}
+.pad-speaker { fill: var(--pad-rim); }
+.pad-pin { fill: color-mix(in oklab, var(--pad-dark), #fff 31%); }
+.pad-detail-key { fill: color-mix(in oklab, var(--pad-color), var(--pad-rim) 31%); stroke: var(--pad-rim); stroke-width: .6; }
+.pad-dpad-base { fill: var(--pad-rim); stroke: color-mix(in oklab, var(--pad-rim), var(--pad-color) 37%); stroke-width: 1.15; }
+.pad-dpad-face { fill: var(--pad-dark); stroke: none; }
+.pad-dpad-seam { fill: none; stroke: #fff; stroke-opacity: .11; }
+.gamepad[data-family="playstation"] .pad-dpad-base { fill: color-mix(in oklab, var(--pad-color), var(--pad-grip-color) 48%); }
+
+.gamepad .pad-button {
+  --size: 7.3cqw;
+  --switch-color: var(--pad-dark);
+  --switch-light: color-mix(in oklab, var(--switch-color), #fff 17%);
+  --switch-edge: color-mix(in oklab, var(--switch-color), #08080a 45%);
+  --switch-ink: var(--pad-engraving);
+  position: absolute;
+  inset: var(--py) auto auto var(--px);
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid var(--switch-edge);
+  border-radius: 50%;
+  padding: 0;
+  background: radial-gradient(ellipse at 34% 22%, var(--switch-light), var(--switch-color) 61%, var(--switch-edge));
+  color: var(--switch-ink);
+  font: 700 max(6px, 3.05cqw)/1 system-ui, sans-serif;
+  box-shadow: 0 max(1px, .55cqw) 0 var(--switch-edge), 0 max(1px, .8cqw) max(2px, .9cqw) var(--pad-shadow), inset 0 1px 0 #ffffff27;
+  transition: transform .11s ease, background .11s ease, opacity .11s ease;
+}
+.pad-symbol { position: relative; pointer-events: none; }
+button.pad-button { cursor: pointer; }
+.gamepad .pad-button:is(.trigger, .shoulder) {
+  --size: 17.4cqw;
+  aspect-ratio: 4.5;
+  border-radius: 3cqw 3cqw 1.3cqw 1.3cqw;
+  font-size: max(5px, 2.3cqw);
+}
+.gamepad .pad-button.shoulder {
+  --switch-color: color-mix(in oklab, var(--pad-dark), var(--pad-color) 28%);
+  border-radius: 1.5cqw 1.5cqw 2cqw 2cqw;
+}
+.gamepad .pad-button.menu { --size: 4.8cqw; font-size: max(6px, 2.7cqw); }
+.gamepad .pad-button.guide { --size: 5.8cqw; font-size: max(5px, 2.5cqw); }
+.gamepad[data-family="xbox"] .pad-button.guide { --size: 7.6cqw; font-size: max(7px, 3.65cqw); }
+.gamepad[data-family="xbox"] .pad-button.menu,
+.gamepad[data-family="playstation"] .pad-button:is(.face, .menu, .dpad) {
+  --switch-color: color-mix(in oklab, var(--pad-color), #fff 18%);
+  --switch-light: color-mix(in oklab, var(--switch-color), #fff 44%);
+  --switch-edge: color-mix(in oklab, var(--pad-color), var(--pad-rim) 40%);
+  --switch-ink: color-mix(in oklab, #2d2c36, var(--palette) 18%);
+}
+.gamepad[data-family="playstation"] .pad-button.face { font-size: max(7px, 4.45cqw); font-weight: 500; }
+.gamepad[data-family="playstation"] .pad-button.menu { aspect-ratio: .68; }
+.gamepad[data-family="xbox"] .face[data-pad-key="north"] { --switch-ink: color-mix(in oklab, #fff267, var(--palette) 17%); }
+.gamepad[data-family="xbox"] .face[data-pad-key="west"] { --switch-ink: color-mix(in oklab, #72cefa, var(--palette) 17%); }
+.gamepad[data-family="xbox"] .face[data-pad-key="east"] { --switch-ink: color-mix(in oklab, #ff8c99, var(--palette) 17%); }
+.gamepad[data-family="xbox"] .face[data-pad-key="south"] { --switch-ink: color-mix(in oklab, #9fe482, var(--palette) 17%); }
+
+.gamepad .pad-button.dpad {
+  --size: 5.9cqw;
+  border-radius: .9cqw;
+  font-size: max(5px, 2.5cqw);
+  box-shadow: inset 0 1px 0 #ffffff1f;
+}
+.gamepad[data-family="xbox"] .pad-button.dpad { background: transparent; border-color: transparent; }
+.gamepad[data-family="playstation"] .pad-button.dpad { border-radius: 1.6cqw; }
+.gamepad .pad-button.stick {
+  --size: 10.55cqw;
+  --switch-color: color-mix(in oklab, var(--pad-dark), #818292 14%);
+  background: radial-gradient(circle at 49% 46%, var(--switch-light) 0%, var(--switch-color) 43%, var(--switch-edge) 55%, var(--switch-light) 61%, var(--switch-edge) 70%);
+  transform: translate(var(--stick-x, 0), var(--stick-y, 0));
+}
+.gamepad .pad-button.stick::after {
+  content: '';
+  position: absolute;
+  width: 70%;
+  aspect-ratio: 1;
+  border: 1px dotted #ffffff4a;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.gamepad .pad-button.direction {
+  --size: 4.8cqw;
+  font-size: max(6px, 3.05cqw);
+  font-weight: 750;
+  background: var(--pad-dark);
+  border-color: var(--pad-color);
+  color: var(--pad-engraving);
+  box-shadow: none;
+  opacity: .67;
+}
+.gamepad .pad-button.direction:not(button, .down) { visibility: hidden; }
+.gamepad .pad-extras { display: flex; justify-content: center; gap: 2cqw; padding-block: .8cqw 1.6cqw; }
+.gamepad .pad-button.paddle {
+  --size: 9cqw;
+  position: static;
+  translate: none;
+  aspect-ratio: 1.75;
+  border-radius: 1.05cqw;
+  font-size: max(8px, 2.8cqw);
+}
+
+.gamepad .pad-button:is(.sel, :focus-visible) { z-index: 1; outline: 1.5px solid var(--accent); outline-offset: 2px; }
+.gamepad button.pad-button:hover { z-index: 2; opacity: 1; color: var(--accent-ink); background: var(--accent); }
+.gamepad .pad-button[data-mark="custom"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), inset 0 1px 0 #ffffff33;
+}
+.gamepad .pad-button[data-mark="mute"] .pad-symbol { text-decoration: line-through; }
+.gamepad .pad-button[data-mark="mute"]:not(.down, :hover) { opacity: .53; }
+.gamepad .pad-button.down {
+  z-index: 2;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  opacity: 1;
+  margin-top: 1px;
+  box-shadow: 0 0 9px color-mix(in oklab, var(--accent), transparent 36%), inset 0 1px 3px var(--pad-shadow);
+}
+.gamepad .pad-button.stick.down::after { border-color: currentColor; }
+.pad-stage { display: grid; place-items: center; padding: 4px 0 5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gamepad .pad-button { transition: none; }
+}

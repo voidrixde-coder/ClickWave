@@ -1,0 +1,36 @@
+{
+ "id": "harpoon-rgb",
+ "name": "Corsair Harpoon RGB",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   36
+  ],
+  "right": [
+   178,
+   85
+  ],
+  "wheel": [
+   412,
+   119
+  ],
+  "left-up": [
+   65,
+   84
+  ],
+  "right-up": [
+   292,
+   91
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes++ (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++"
+ ]
+}

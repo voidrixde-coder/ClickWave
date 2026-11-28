@@ -1,0 +1,36 @@
+{
+ "id": "logi-trackball",
+ "name": "Logitech M570 Trackball",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   105
+  ],
+  "right": [
+   280,
+   81
+  ],
+  "wheel": [
+   631,
+   450
+  ],
+  "left-up": [
+   134,
+   116
+  ],
+  "right-up": [
+   390,
+   212
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes++ (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++"
+ ]
+}

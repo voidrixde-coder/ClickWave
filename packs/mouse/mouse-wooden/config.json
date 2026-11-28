@@ -1,0 +1,32 @@
+{
+ "id": "mouse-wooden",
+ "name": "Holz",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   39
+  ],
+  "right": [
+   120,
+   39
+  ],
+  "left-up": [
+   68,
+   22
+  ],
+  "right-up": [
+   189,
+   22
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes"
+ ]
+}

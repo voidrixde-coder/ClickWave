@@ -1,0 +1,36 @@
+{
+ "id": "mamba-elite",
+ "name": "Razer Mamba Elite",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   83
+  ],
+  "right": [
+   238,
+   96
+  ],
+  "wheel": [
+   599,
+   84
+  ],
+  "left-up": [
+   112,
+   96
+  ],
+  "right-up": [
+   363,
+   206
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes++ (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++"
+ ]
+}

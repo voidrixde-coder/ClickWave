@@ -1,0 +1,70 @@
+{
+  "name": "clickwave",
+  "productName": "ClickWave",
+  "version": "2.1.0",
+  "description": "Soundplayer für Tastatur, Maus und Controller mit Mechvibes-Import",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "web": "python3 -m http.server 8080",
+    "validate": "python3 tools/validate_packs.py",
+    "dist": "electron-builder",
+    "test": "node tools/test_packs.js",
+    "check": "node tools/check_i18n.mjs && node tools/test_packs.js && node --test tools/test_controllers.js"
+  },
+  "dependencies": {
+    "@kmamal/sdl": "0.11.13",
+    "adm-zip": "^0.5.16",
+    "koffi": "3.3.8",
+    "uiohook-napi": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^41.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "de.mechsound.app",
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "packs/**",
+      "assets/**",
+      "CREDITS.md",
+      "SOUNDLISTE.md"
+    ],
+    "npmRebuild": false,
+    "asarUnpack": [
+      "**/*.node",
+      "**/node_modules/@kmamal/sdl/dist/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "displayLanguageSelector": true,
+      "installerLanguages": [
+        "de_DE",
+        "en_US"
+      ],
+      "include": "build/installer.nsh",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.png",
+      "category": "public.app-category.utilities"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon.png",
+      "category": "Audio"
+    }
+  }
+}

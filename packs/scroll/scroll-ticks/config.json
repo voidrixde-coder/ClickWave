@@ -1,0 +1,49 @@
+{
+ "id": "scroll-ticks",
+ "name": "Scroll Ticks",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "wood": [
+   170,
+   70
+  ],
+  "click": [
+   640,
+   50
+  ],
+  "notch": [
+   80,
+   60
+  ],
+  "paper": [
+   550,
+   60
+  ],
+  "bubble": [
+   440,
+   80
+  ],
+  "rubber": [
+   270,
+   70
+  ],
+  "ratchet": [
+   370,
+   40
+  ],
+  "soft-tick": [
+   0,
+   50
+  ]
+ },
+ "type": "scroll",
+ "origin": "synth",
+ "source": "Synthetisch erzeugt (Python/NumPy)",
+ "license": "CC0",
+ "tags": [
+  "Synth",
+  "Scroll"
+ ]
+}

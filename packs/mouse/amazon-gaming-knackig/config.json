@@ -1,0 +1,33 @@
+{
+ "id": "amazon-gaming-knackig",
+ "name": "Amazon Gaming Mouse · Knackig",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   69
+  ],
+  "right": [
+   206,
+   66
+  ],
+  "left-up": [
+   98,
+   78
+  ],
+  "right-up": [
+   302,
+   71
+  ]
+ },
+ "type": "mouse",
+ "origin": "variant",
+ "source": "DSP-Variante „Knackig“ von Amazon Gaming Mouse",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++",
+  "Knackig"
+ ]
+}

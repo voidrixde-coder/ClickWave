@@ -1,0 +1,32 @@
+{
+ "id": "mouse-chat",
+ "name": "Chat",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   119
+  ],
+  "right": [
+   547,
+   119
+  ],
+  "left-up": [
+   148,
+   370
+  ],
+  "right-up": [
+   696,
+   370
+  ]
+ },
+ "type": "mouse",
+ "origin": "real",
+ "source": "Mechvibes (MIT)",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes"
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "id": "apple-magic-mouse-raum",
+ "name": "Apple Magic Mouse · Raum",
+ "key_define_type": "single",
+ "includes_numpad": true,
+ "sound": "sound.ogg",
+ "defines": {
+  "left": [
+   0,
+   240
+  ],
+  "right": [
+   536,
+   240
+  ],
+  "left-up": [
+   269,
+   237
+  ],
+  "right-up": [
+   805,
+   237
+  ]
+ },
+ "type": "mouse",
+ "origin": "variant",
+ "source": "DSP-Variante „Raum“ von Apple Magic Mouse",
+ "license": "MIT",
+ "tags": [
+  "Mechvibes++",
+  "Raum"
+ ]
+}
