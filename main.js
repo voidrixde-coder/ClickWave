@@ -170,9 +170,7 @@ ipcMain.handle('settings:set', async (_e, s) => {
 ipcMain.on('enabled:set', (_e, v) => setEnabled(v));
 ipcMain.handle('update:status', () => updates?.status());
 ipcMain.handle('update:check', () => updates?.check(true));
-ipcMain.handle('update:connect', () => { void updates?.connect(); });
 ipcMain.handle('update:install', () => updates?.install());
-ipcMain.handle('update:open-sign-in', () => shell.openExternal('https://github.com/login/device'));
 
 // ---------------------------------------------------------------- Start
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -183,9 +181,9 @@ else {
     catch (error) { console.error('Legacy profile:', error.message); }
     const settings = readSettings();
     const setupPending = !setupApproved(settings) || !settings.setupComplete;
-    const cli = path.join(process.resourcesPath, 'github-cli', 'gh.exe');
     updates = createUpdates({
-      app, cli, supported: process.platform === 'win32' && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE && fs.existsSync(cli),
+      app, supported: process.platform === 'win32' && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE
+        && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')),
       automatic: () => readSettings().autoUpdates !== false,
       report: (state) => { if (win && !win.isDestroyed()) win.webContents.send('update:state', state); },
     });

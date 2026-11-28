@@ -18,7 +18,6 @@ body { display: flex; flex-direction: column; }
 .update-meter progress { width: 83px; height: 10px; accent-color: var(--accent); }
 .update-action.btn { height: 29px; min-height: 29px; font-size: 11px; padding-inline: 8px; }
 .update-inline { padding: 9px; border: 1px solid var(--studio-edge); border-radius: 9px; background: var(--studio-shell); }
-.update-code { padding: 2px 5px; border-radius: 5px; color: var(--accent); background: var(--surface2); font-size: 13px; font-weight: 800; }
 [data-phase="checking"] .update-glyph, [data-phase="installing"] .update-glyph { animation: update-spin 1.6s linear infinite; }
 @keyframes update-spin { to { rotate: 360deg; } }
 @media (max-width: 560px) {

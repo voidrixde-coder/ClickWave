@@ -18,7 +18,7 @@ async function fixture(t) {
   updater.quitAndInstall = (...args) => installs.push(args);
   const app = { getVersion: () => '2.2.0', getPath: () => folder };
   const options = { app, supported: true, report: (state) => states.push(state), automatic: () => true,
-    createUpdater: () => updater, readToken: async () => 'test-credential' };
+    createUpdater: () => updater };
   return { folder, states, installs, updater, options };
 }
 
@@ -40,18 +40,16 @@ test('download reports progress, revalidates at next launch and installs once', 
   await assert.rejects(fs.access(marker), { code: 'ENOENT' });
 });
 
-test('disabled polling, manual lookup and missing private repository credentials', async (t) => {
+test('disabled polling skips the public feed until a manual check', async (t) => {
   const { options, updater } = await fixture(t);
-  const updates = createUpdates({ ...options, automatic: () => false, readToken: async () => null });
+  let checked = 0;
+  updater.checkForUpdates = async () => { checked++; return { isUpdateAvailable: false }; };
+  const updates = createUpdates({ ...options, automatic: () => false });
   await updates.check();
   assert.equal(updates.status().phase, 'idle');
+  assert.equal(checked, 0);
   await updates.check(true);
-  assert.equal(updates.status().phase, 'sign-in');
-  let checked = 0;
-  updater.checkForUpdates = async () => { checked++; throw Object.assign(new Error('Offline'), { code: 'ENETUNREACH' }); };
-  const offline = createUpdates(options);
-  await offline.check();
-  assert.equal(offline.status().phase, 'error');
+  assert.equal(updates.status().phase, 'current');
   assert.equal(checked, 1);
 });
 

@@ -2,9 +2,9 @@ import { h, icon, $ } from './widgets.js';
 import { t } from './i18n.js';
 import { on, saveNow, S } from './core.js';
 
-const VISIBLE = new Set(['available', 'downloading', 'ready', 'installing', 'authorizing', 'sign-in']);
+const VISIBLE = new Set(['available', 'downloading', 'ready', 'installing']);
 const glyphs = { checking: 'reset', available: 'download', downloading: 'download', ready: 'check',
-  installing: 'reset', authorizing: 'shield', 'sign-in': 'shield', error: 'reset' };
+  installing: 'reset', error: 'reset' };
 
 export function createUpdateSurface(desktop) {
   const rail = $('#update-rail');
@@ -22,7 +22,7 @@ export function createUpdateSurface(desktop) {
   }
 
   function details(compact) {
-    const { phase, version, current, percent, code } = state;
+    const { phase, version, current, percent } = state;
     const key = phase === 'ready' && !S.autoUpdates ? 'readyManual' : phase;
     const label = t('update.' + key, { version: version || current || '' });
     const text = h('span', { class: 'update-message', role: 'status' }, label);
@@ -31,16 +31,13 @@ export function createUpdateSurface(desktop) {
       await saveNow();
       await desktop.installUpdate();
     }, true));
-    if (phase === 'sign-in') buttons.push(actionButton('connect', () => desktop.connectUpdates()));
-    if (phase === 'authorizing' && code) buttons.push(actionButton('openSignIn', () => desktop.openUpdateSignIn()));
     if (phase === 'error') buttons.push(actionButton('check', () => desktop.checkUpdate()));
     if (!compact && ['idle', 'current'].includes(phase)) buttons.push(h('button',
       { type: 'button', class: 'btn update-action', onclick: check }, icon('reset'), t('update.check')));
     const meter = phase === 'downloading' && h('span', { class: 'update-meter' },
       h('progress', { max: 100, value: percent ?? 0, 'aria-label': t('update.downloadMeter') }),
       h('span', {}, (percent ?? 0) + ' %'));
-    return [icon(glyphs[phase] ?? 'check', 'update-glyph'), text, meter,
-      phase === 'authorizing' && code && h('code', { class: 'update-code' }, code), ...buttons];
+    return [icon(glyphs[phase] ?? 'check', 'update-glyph'), text, meter, ...buttons];
   }
 
   function render() {

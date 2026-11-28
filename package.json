@@ -1,15 +1,15 @@
 {
   "name": "clickwave",
   "productName": "ClickWave",
-  "version": "2.2.0",
-  "description": "Soundplayer für Tastatur, Maus und Controller mit Mechvibes-Import",
+  "version": "2.2.1",
+  "description": "Keyboard, mouse, and controller sounds with Mechvibes pack import",
   "main": "main.js",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
     "web": "python3 -m http.server 8080",
     "validate": "python3 tools/validate_packs.py",
-    "dist": "node tools/prepare-update-helper.js && electron-builder",
+    "dist": "electron-builder",
     "test": "node tools/test_packs.js",
     "check": "node tools/check_i18n.mjs && node tools/test_packs.js && node --test tools/test_controllers.js tools/test_updates.js"
   },
@@ -29,8 +29,7 @@
     "publish": {
       "provider": "github",
       "owner": "voidrixde-coder",
-      "repo": "ClickWave",
-      "private": true
+      "repo": "ClickWave"
     },
     "files": [
       "main.js",
@@ -50,15 +49,7 @@
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico",
-      "artifactName": "ClickWave-${version}-Windows-${arch}.${ext}",
-      "extraResources": {
-        "from": "build/update-helper",
-        "to": "github-cli",
-        "filter": [
-          "gh.exe",
-          "LICENSE"
-        ]
-      }
+      "artifactName": "ClickWave-${version}-Windows-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,

@@ -69,7 +69,7 @@ function prepareModel(raw) {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
     }
-    meshes.push(mesh);
+    if (!mesh.userData.sceneNoPick) meshes.push(mesh);
     let node = mesh;
     while (node && !nodes.has(node)) node = node.parent;
     if (!node || mesh.userData.sceneNoTint) return;
@@ -128,16 +128,22 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
   let renderer, model, factory, modelId, choiceText = new Map(), choiceIds = new Map();
   let loading = false, modelGeneration = 0;
   let lost = false, unavailable = false, frame = 0, lastPaint = 0;
+  let onScreen = false, measuredWidth = 0, measuredHeight = 0;
+  let cameraDirty = true, poseDirty = true, poseMoving = false, shadowsDirty = true;
   let palette = themeColors(), accent = new THREE.Color(palette.accent);
   const center = new THREE.Vector3(), size = new THREE.Vector3(), corners = [];
+  const away = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
   const [startYaw, startTilt] = CONTROLLER_VIEWS[initialCamera] || [view.yaw, interactive ? view.editorTilt : view.tilt];
   const origin = { yaw: startYaw, tilt: startTilt };
   let yaw = origin.yaw, tilt = origin.tilt, zoom = 1, width = 0, height = 0;
-  let pointer, names = '';
+  let pointer, names = '', zoomDelta = 0;
 
   function schedule() {
-    if (!frame && !lost && !unavailable && el.isConnected) frame = requestAnimationFrame(draw);
+    if (!frame && !lost && !unavailable && onScreen && el.isConnected) frame = requestAnimationFrame(draw);
   }
+
+  function invalidateCamera() { cameraDirty = true; schedule(); }
+  function invalidatePose() { poseDirty = true; schedule(); }
 
   function labels(deviceName) {
     canvas.setAttribute('aria-label', t('three.orbit', { device: deviceName }));
@@ -156,8 +162,8 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
     names = signature;
     choices.replaceChildren(...entries.map(([id, text]) => h('button', {
       type: 'button', 'data-control': id,
-      onfocus: () => { focused = String(id); schedule(); },
-      onblur: () => { focused = null; schedule(); },
+      onfocus: () => { focused = String(id); invalidatePose(); },
+      onblur: () => { focused = null; invalidatePose(); },
       onclick: (event) => onPick?.(id, event),
     }, text)));
   }
@@ -169,7 +175,7 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
       model.colors?.(palette);
       model.controls.forEach(({ pairs }) => { pairs.forEach((material, base) => material.copy(base)); });
     }
-    schedule();
+    invalidatePose();
   }
   mounted.add(recolor);
 
@@ -186,7 +192,8 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
     const radius = Math.max(size.x, size.z) * .74;
     Object.assign(keyLight.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: .4, far: 24 });
     keyLight.shadow.camera.updateProjectionMatrix();
-    keyLight.shadow.needsUpdate = true;
+    shadowsDirty = true;
+    cameraDirty = true;
     recolor();
   }
 
@@ -221,9 +228,9 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
 
   function orbit() {
     const pitch = rad(tilt), azimuth = rad(yaw);
-    const away = new THREE.Vector3(Math.sin(azimuth) * Math.cos(pitch), Math.sin(pitch), Math.cos(azimuth) * Math.cos(pitch));
-    const right = new THREE.Vector3(away.z, 0, -away.x).normalize();
-    const up = new THREE.Vector3().crossVectors(away, right);
+    away.set(Math.sin(azimuth) * Math.cos(pitch), Math.sin(pitch), Math.cos(azimuth) * Math.cos(pitch));
+    right.set(away.z, 0, -away.x).normalize();
+    up.crossVectors(away, right);
     const vertical = Math.tan(rad(camera.fov / 2));
     const horizontal = vertical * width / height;
     const framing = kind === 'keyboard' ? .91 : .90;
@@ -242,8 +249,8 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
 
   function draw(now) {
     frame = 0;
-    const w = Math.round(surface.clientWidth), hgt = Math.round(surface.clientHeight);
-    if (!factory || !w || !hgt) { lastPaint = 0; return; }
+    const w = measuredWidth, hgt = measuredHeight;
+    if (!factory || !onScreen || !w || !hgt) { lastPaint = 0; return; }
     if (!renderer) {
       try {
         renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'default' });
@@ -258,20 +265,41 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
       renderer.toneMapping = THREE.NeutralToneMapping;
       renderer.toneMappingExposure = 1;
       renderer.shadowMap.enabled = true;
+      renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
       el.dataset.render = '3d';
     }
     if (!model) {
       rebuild();
-      if (!model) { renderer.render(scene, camera); lastPaint = 0; return; }
+      if (!model) { lastPaint = 0; return; }
     }
     if (w !== width || hgt !== height) {
       width = w; height = hgt;
       renderer.setSize(width, height, false);
+      cameraDirty = true;
     }
-    orbit();
+    if (zoomDelta) {
+      const next = clamp(zoom * Math.exp(-zoomDelta * .001), .62, 2.8);
+      cameraDirty ||= next !== zoom;
+      zoom = next;
+      zoomDelta = 0;
+    }
+    if (!cameraDirty && !poseDirty && !poseMoving && !shadowsDirty) return;
+    if (cameraDirty) { orbit(); cameraDirty = false; }
+    if (poseDirty || poseMoving) {
+      poseDirty = false;
+      poseMoving = updatePose(now);
+    }
+    if (shadowsDirty) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowsDirty = false;
+    }
+    renderer.render(scene, camera);
+    if (poseMoving) schedule(); else lastPaint = 0;
+  }
 
+  function updatePose(now) {
     const elapsed = lastPaint ? clamp(now - lastPaint, 1, 40) : 16;
     lastPaint = now;
     let moving = false;
@@ -286,9 +314,13 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
       const down = isPressed(id);
       const strength = id.endsWith('Trigger') ? trigger(id) : Number(down);
       const target = (part.travel ?? .044) * strength;
-      part.motion = ease(part.motion, target, elapsed, 23);
+      const previous = part.motion;
+      part.motion = ease(previous, target, elapsed, 23);
       moving ||= part.motion !== target;
-      part.object.position.copy(part.position).addScaledVector(part.axis || DOWN, part.motion);
+      if (part.motion !== previous) {
+        part.object.position.copy(part.position).addScaledVector(part.axis || DOWN, part.motion);
+        shadowsDirty = true;
+      }
 
       const level = down ? .70 : selected.has(id) || focused === id ? .34 : hover === id ? .19 : marks[id]?.t === 'none' ? 0 : marks[id] ? .11 : 0;
       part.pairs.forEach((material, original) => {
@@ -329,17 +361,20 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
       group.tiltX = ease(previousX, targetX, elapsed, 19);
       group.tiltY = ease(previousY, targetY, elapsed, 19);
       moving ||= group.tiltX !== targetX || group.tiltY !== targetY;
-      if (!group.object) {
-        geometryChanged ||= group.motion !== previous || group.tiltX !== previousX || group.tiltY !== previousY;
-        continue;
-      }
-      group.object.position.copy(group.position).addScaledVector(group.axis, group.motion);
-      group.object.rotation.set(group.tiltX, group.tiltY, 0);
+      const moved = group.motion !== previous || group.tiltX !== previousX || group.tiltY !== previousY;
+      if (!moved) continue;
+      shadowsDirty = true;
+      if (group.object) {
+        group.object.position.copy(group.position).addScaledVector(group.axis, group.motion);
+        group.object.rotation.set(group.tiltX, group.tiltY, 0);
+      } else geometryChanged = true;
     }
     if (geometryChanged) model.deform();
-    model.pose?.(pressed, { left: leftStick, right: rightStick });
-    renderer.render(scene, camera);
-    if (moving) schedule(); else lastPaint = 0;
+    if (model.pose) {
+      model.pose(pressed, { left: leftStick, right: rightStick });
+      shadowsDirty = true;
+    }
+    return moving;
   }
 
   function pick(event) {
@@ -349,7 +384,6 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
     ray.setFromCamera(point, camera);
     const hits = ray.intersectObjects(model.meshes, false);
     for (const hit of hits) {
-      if (hit.object.userData.sceneNoPick) continue;
       for (let node = hit.object; node; node = node.parent) {
         if (model.nodes.has(node)) return model.nodes.get(node);
       }
@@ -360,6 +394,7 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
 
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
+    canvas.focus({ preventScroll: true });
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, tilt, dragged: false };
     canvas.setPointerCapture(event.pointerId);
   });
@@ -371,11 +406,11 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
       yaw = pointer.yaw - dx * .47;
       tilt = clamp(pointer.tilt + dy * .35, 12, 85);
       canvas.classList.add('orbiting');
-      hover = null;
-      schedule();
+      if (hover !== null) { hover = null; invalidatePose(); }
+      invalidateCamera();
     } else if (interactive) {
       const id = pick(event);
-      if (hover !== id) { hover = id; canvas.title = choiceText.get(id) || t('three.drag'); schedule(); }
+      if (hover !== id) { hover = id; canvas.title = choiceText.get(id) || t('three.drag'); invalidatePose(); }
     }
   });
   function end(event, canceled) {
@@ -390,20 +425,27 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
   canvas.addEventListener('pointerup', (event) => end(event, false));
   canvas.addEventListener('pointercancel', (event) => end(event, true));
   canvas.addEventListener('lostpointercapture', (event) => end(event, true));
-  canvas.addEventListener('pointerleave', () => { hover = null; canvas.title = t('three.drag'); schedule(); });
-  const zoomBy = (deltaY) => { zoom = clamp(zoom * Math.exp(-deltaY * .001), .62, 2.8); schedule(); };
-  canvas.addEventListener('wheel', (event) => {
-    event.preventDefault(); event.stopPropagation(); zoomBy(event.deltaY);
-  }, { passive: false });
-  surface.addEventListener('clickwave-camera-wheel', (event) => zoomBy((event.detail?.direction || 0) * -120));
-  const resetOrbit = () => { yaw = origin.yaw; tilt = origin.tilt; zoom = 1; schedule(); };
+  canvas.addEventListener('pointerleave', () => {
+    if (hover !== null) { hover = null; canvas.title = t('three.drag'); invalidatePose(); }
+  });
+  function cameraWheel(event) {
+    if (!event.deltaY) return;
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? measuredHeight : 1;
+    event.preventDefault();
+    event.stopPropagation();
+    zoomDelta += event.deltaY * scale;
+    schedule();
+  }
+  canvas.addEventListener('focus', () => canvas.addEventListener('wheel', cameraWheel, { passive: false }));
+  canvas.addEventListener('blur', () => canvas.removeEventListener('wheel', cameraWheel));
+  const resetOrbit = () => { yaw = origin.yaw; tilt = origin.tilt; zoom = 1; zoomDelta = 0; invalidateCamera(); };
   reset.addEventListener('click', resetOrbit);
   canvas.addEventListener('keydown', (event) => {
     const step = { ArrowLeft: [-11, 0], ArrowRight: [11, 0], ArrowUp: [0, 7], ArrowDown: [0, -7] }[event.key];
     if (event.key === 'Home') { event.preventDefault(); resetOrbit(); return; }
     if (!step) return;
     event.preventDefault();
-    yaw += step[0]; tilt = clamp(tilt + step[1], 12, 85); schedule();
+    yaw += step[0]; tilt = clamp(tilt + step[1], 12, 85); invalidateCamera();
   });
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
@@ -411,9 +453,24 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
     el.dataset.render = 'fallback';
   });
   canvas.addEventListener('webglcontextrestored', () => {
-    lost = false; el.dataset.render = '3d'; schedule();
+    lost = false; el.dataset.render = '3d'; shadowsDirty = true; invalidateCamera();
   });
-  new ResizeObserver(schedule).observe(surface);
+  new ResizeObserver(([entry]) => {
+    measuredWidth = Math.round(entry.contentRect.width);
+    measuredHeight = Math.round(entry.contentRect.height);
+    schedule();
+  }).observe(surface);
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    if (!onScreen) {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      lastPaint = 0;
+    } else {
+      if (renderer && !model && !unavailable) rebuild();
+      invalidateCamera();
+    }
+  }).observe(el);
 
   return {
     el, setChoices, labels,
@@ -425,27 +482,33 @@ export function threeStage({ kind, interactive, onPick, fallback, initialCamera 
       modelId = id; factory = build; modelGeneration++; loading = false; unavailable = false; el.dataset.modelReady = 'false';
       if (model) { scene.remove(model.group); dispose(model); model = null; }
       el.dataset.model = String(id);
-      if (renderer && el.isConnected) rebuild();
-      schedule();
+      // A previous renderer hides the stage while its replacement loads. Start
+      // loading from the visible diagram without waiting on that stage's size.
+      if (renderer && onScreen) rebuild();
+      invalidatePose();
     },
-    press(id, value) { if (value) pressed.add(String(id)); else pressed.delete(String(id)); schedule(); },
+    press(id, value) {
+      if (value) pressed.add(String(id)); else pressed.delete(String(id));
+      invalidatePose();
+    },
     held(ids) {
       if (kind === 'controller' && !reducedMotion.matches) {
         const until = performance.now() + 85;
         ids?.forEach((id) => { if (!pressed.has(String(id))) pressUntil.set(String(id), until); });
       }
       pressed.clear(); ids?.forEach((id) => pressed.add(String(id)));
-      schedule();
+      invalidatePose();
     },
-    axes(values) { axes = values; schedule(); },
+    axes(values) { axes = values; invalidatePose(); },
     cameraView(name) {
       if (kind !== 'controller' || !CONTROLLER_VIEWS[name]) return;
       [yaw, tilt] = CONTROLLER_VIEWS[name];
       zoom = 1;
-      schedule();
+      zoomDelta = 0;
+      invalidateCamera();
     },
-    select(ids) { selected = new Set([...ids].map(String)); schedule(); },
-    mark(next) { marks = next || {}; schedule(); },
-    effect(callback) { if (model) { callback(model); schedule(); } },
+    select(ids) { selected = new Set([...ids].map(String)); invalidatePose(); },
+    mark(next) { marks = next || {}; invalidatePose(); },
+    effect(callback) { if (model) { callback(model); shadowsDirty = true; schedule(); } },
   };
 }

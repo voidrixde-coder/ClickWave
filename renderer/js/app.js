@@ -82,11 +82,8 @@ function onInput(m) {
     if (down) { ui.counter++; note(t(MOUSE_LABEL_KEY[n]), engine.play('mouse', n)); } else engine.play('mouse', n, true);
     each((p) => p.click && p.click(n, down));
   } else if (m.t === 'wh') {
-    const surface = document.querySelector('.three-surface:hover');
-    if (surface) {
-      surface.dispatchEvent(new CustomEvent('clickwave-camera-wheel', { detail: { direction: m.dir || 0 } }));
-      return;
-    }
+    // The canvas already gets a DOM wheel event when it controls the camera.
+    if (document.hasFocus() && document.activeElement?.matches('.three-surface canvas:hover')) return;
     const now = performance.now();
     if (now - (onInput.last || 0) < 60) return;
     onInput.last = now;
@@ -123,7 +120,9 @@ function attachDomInput() {                           // Browser-Modus bzw. Fall
   const mouseDown = new Set();
   addEventListener('mousedown', (e) => { if (!inUi(e)) { mouseDown.add(e.button); onInput({ t: 'md', b: mouseOrder[e.button] }); } });
   addEventListener('mouseup', (e) => { if (mouseDown.delete(e.button)) onInput({ t: 'mu', b: mouseOrder[e.button] }); });
-  addEventListener('wheel', (e) => onInput({ t: 'wh', dir: e.deltaY < 0 ? 1 : -1 }), { passive: true });
+  addEventListener('wheel', (e) => {
+    if (!e.defaultPrevented && e.deltaY) onInput({ t: 'wh', dir: e.deltaY < 0 ? 1 : -1 });
+  }, { passive: true });
   addEventListener('blur', () => {
     for (const code of pressed) each((p) => p.key?.(code, false));
     for (const button of mouseDown) each((p) => p.click?.(MOUSE_BTN[mouseOrder[button]], false));
