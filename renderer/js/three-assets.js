@@ -3,11 +3,8 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import { PAD_KEYS } from './controller.js';
 
-const loader = new GLTFLoader();
-const draco = new DRACOLoader();
-draco.setDecoderPath(new URL('./vendor/draco/', import.meta.url).href);
-loader.setDRACOLoader(draco);
 const templates = new Map();
+let decoder, loadsInFlight = 0;
 const UP = new THREE.Vector3(0, -1, 0);
 const FRONT = new THREE.Vector3(0, 0, -1);
 const D_PAD = [['dpadUp', 0, 1], ['dpadRight', 1, 0], ['dpadDown', 0, -1], ['dpadLeft', -1, 0]];
@@ -214,16 +211,62 @@ function placeStickDirections(controls, key) {
   }
 }
 
-function template(name) {
-  if (!templates.has(name)) {
+async function readTemplate(name) {
+  decoder ??= new DRACOLoader().setDecoderPath(new URL('./vendor/draco/', import.meta.url).href).setWorkerLimit(1);
+  loadsInFlight++;
+  try {
     const url = new URL(`../assets/models/${name}.glb`, import.meta.url);
-    templates.set(name, loader.loadAsync(url.href).then(({ scene }) => scene));
+    const { scene } = await new GLTFLoader().setDRACOLoader(decoder).loadAsync(url.href);
+    return scene;
+  } finally {
+    if (--loadsInFlight === 0) {
+      decoder.dispose();
+      decoder = null;
+    }
   }
-  return templates.get(name);
 }
 
-async function loadModel(name, { rotateX = 0, rotateY = 0, width = 5.4, surface = 'front', family = 'generic' } = {}) {
-  const original = await template(name);
+function disposeTemplate(scene) {
+  const geometries = new Set(), materials = new Set(), textures = new Set(), images = new Set();
+  scene.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    geometries.add(mesh.geometry);
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
+  });
+  for (const material of materials) {
+    for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+    material.dispose();
+  }
+  for (const texture of textures) {
+    images.add(texture.image);
+    texture.dispose();
+  }
+  for (const image of images) image?.close?.();
+  for (const geometry of geometries) geometry.dispose();
+}
+
+async function loadModel(name, options) {
+  let entry = templates.get(name);
+  if (!entry) {
+    entry = { users: 0, scene: readTemplate(name) };
+    templates.set(name, entry);
+  }
+  entry.users++;
+  const release = () => {
+    if (--entry.users !== 0) return;
+    templates.delete(name);
+    entry.scene.then(disposeTemplate, () => {});
+  };
+  try {
+    const model = buildModel(name, await entry.scene, options);
+    return { ...model, release };
+  } catch (error) {
+    release();
+    throw error;
+  }
+}
+
+function buildModel(name, original, { rotateX = 0, rotateY = 0, width = 5.4, surface = 'front', family = 'generic' } = {}) {
   const group = new THREE.Group();
   const visual = original.clone(true);
   const colors = new Map();

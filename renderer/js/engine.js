@@ -91,7 +91,13 @@ export class Engine {
   /** Eigene Datei → Sample-Definition (gekürzt) */
   async defFromFile(bytes) {
     const buf = await this.decodeFile(bytes);
-    return { buf, start: 0, dur: Math.min(buf.duration, MAX_FILE_SEC) };
+    if (buf.duration <= MAX_FILE_SEC) return { buf, start: 0, dur: buf.duration };
+    const frames = Math.floor(MAX_FILE_SEC * buf.sampleRate);
+    const sample = this.ctx.createBuffer(buf.numberOfChannels, frames, buf.sampleRate);
+    for (let channel = 0; channel < buf.numberOfChannels; channel++) {
+      sample.copyToChannel(buf.getChannelData(channel).subarray(0, frames), channel);
+    }
+    return { buf: sample, start: 0, dur: sample.duration };
   }
 
   // ------------------------------------------------------------ Abspielen

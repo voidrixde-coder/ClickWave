@@ -3,7 +3,8 @@ import { t, setLang, detectLang, getLang } from './i18n.js';
 import { applyTheme, randomAccent } from './theme.js';
 import { DOM_TO_UIO, keyLabel, MOUSE_BTN, MOUSE_LABEL_KEY } from './keys.js';
 import { PAD_KEYS, axisKeys, sdlKey, startBrowserPads } from './controller.js';
-import { S, ui, K, DEVICE_KINDS, engine, sampleLabel, desktop, backend, loadSettings, save, refreshPacks, selectPack, rebuildOverrides, on, emit } from './core.js';
+import { S, ui, K, DEVICE_KINDS, engine, sampleLabel, desktop, backend, loadSettings, save, refreshPacks, selectPack, rebuildOverrides, clearSoundCache, on, emit } from './core.js';
+import { setStageWindowVisible } from './three-stage.js';
 import { createHome } from './pages/home.js';
 import { createLibrary } from './pages/library.js';
 import { createEditor } from './pages/editor.js';
@@ -28,6 +29,7 @@ function note(what, ok) {
 }
 const each = (fn) => Object.values(pages).forEach(fn);
 function onInput(m) {
+  const play = (...args) => m.native ? !!m.played : engine.play(...args);
   if (m.t === 'gp') {
     const identities = new Map(ui.padDevices.map(({ id, name }) => [id, name]));
     ui.padDevices = m.devices;
@@ -54,7 +56,7 @@ function onInput(m) {
       }
       for (const [key, dir] of axisKeys[m.axis]) {
         const down = m.value * dir >= (held.has(key) ? 0.42 : 0.60);
-        padInput(m.id, key, down, held);
+        padInput(m.id, key, down, held, play);
       }
       if (ui.padActive === m.id) emit('pad-axis', axes);
     } else {
@@ -65,21 +67,21 @@ function onInput(m) {
         ui.padAxes.set(m.id, axes);
         if (ui.padActive === m.id) emit('pad-axis', axes);
       }
-      padInput(m.id, key, m.down, held);
+      padInput(m.id, key, m.down, held, play);
     }
   } else if (m.t === 'kd') {
     if (pressed.has(m.code)) return;                   // Autorepeat ignorieren
     pressed.add(m.code); ui.counter++;
-    note(t('log.key', { k: keyLabel(m.code) }), engine.play('keyboard', m.code));
+    note(t('log.key', { k: keyLabel(m.code) }), play('keyboard', m.code));
     each((p) => p.key && p.key(m.code, true));
   } else if (m.t === 'ku') {
     if (!pressed.delete(m.code)) return;
-    engine.play('keyboard', m.code, true);
+    play('keyboard', m.code, true);
     each((p) => p.key && p.key(m.code, false));
   } else if (m.t === 'md' || m.t === 'mu') {
     const n = MOUSE_BTN[m.b]; if (!n) return;
     const down = m.t === 'md';
-    if (down) { ui.counter++; note(t(MOUSE_LABEL_KEY[n]), engine.play('mouse', n)); } else engine.play('mouse', n, true);
+    if (down) { ui.counter++; note(t(MOUSE_LABEL_KEY[n]), play('mouse', n)); } else play('mouse', n, true);
     each((p) => p.click && p.click(n, down));
   } else if (m.t === 'wh') {
     // The canvas already gets a DOM wheel event when it controls the camera.
@@ -88,11 +90,11 @@ function onInput(m) {
     if (now - (onInput.last || 0) < 60) return;
     onInput.last = now;
     ui.counter++;
-    note(t('mouse.wheel'), engine.play('mouse', 'wheel', false, m.dir || 0));
+    note(t('mouse.wheel'), play('mouse', 'wheel', false, m.dir || 0));
     each((p) => p.scroll && p.scroll(m.dir || 0));
   }
 }
-function padInput(id, key, down, held) {
+function padInput(id, key, down, held, play) {
   if (!PAD_KEYS.includes(key) || held.has(key) === down) return;
   if (down) {
     held.add(key);
@@ -100,10 +102,10 @@ function padInput(id, key, down, held) {
     ui.padActive = id;
     if (changed) emit('devices');
     ui.counter++;
-    note(sampleLabel('controller', key), engine.play('controller', key));
+    note(sampleLabel('controller', key), play('controller', key));
   } else {
     held.delete(key);
-    engine.play('controller', key, true);
+    play('controller', key, true);
   }
   if (ui.padActive === id) {
     each((p) => p.pad?.(key, down));
@@ -188,10 +190,12 @@ function useInput(diagnostics) {
 async function init() {
   loadSettings(await backend.getSettings());
   const diagnostics = desktop ? await desktop.diag() : null;
+  ui.counter = diagnostics?.inputCount ?? 0;
+  ui.played = diagnostics?.playedCount ?? 0;
   const privacyVersion = diagnostics?.privacyVersion ?? 1;
   const termsVersion = diagnostics?.termsVersion ?? 1;
   const approved = S.privacyVersion === privacyVersion && S.termsVersion === termsVersion;
-  if (S.randomOnStart) { S.accent = randomAccent(); S.themeId = 'custom'; }
+  if (S.randomOnStart && !diagnostics?.reopened) { S.accent = randomAccent(); S.themeId = 'custom'; }
   setLang(S.lang || diagnostics?.setupLanguage || detectLang());
   applyTheme(S);
   const updateSurface = createUpdateSurface(desktop);
@@ -216,6 +220,25 @@ async function init() {
   engine.ensure();
 
   if (desktop) {
+    if (desktop.cameraScroll) {
+      let orbit = false;
+      const syncOrbit = () => {
+        const active = document.hasFocus() && !!document.activeElement?.matches('.three-surface canvas:hover');
+        if (active !== orbit) { orbit = active; desktop.cameraScroll(active); }
+      };
+      for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout', 'focus', 'blur']) {
+        addEventListener(type, () => queueMicrotask(syncOrbit));
+      }
+      addEventListener('hashchange', () => desktop.routeChanged(location.hash));
+    }
+    const updateVisibility = (visible) => {
+      setStageWindowVisible(visible);
+      if (!visible) clearSoundCache();
+    };
+    let visibilityReported = false;
+    desktop.onWindowVisible((visible) => { visibilityReported = true; updateVisibility(visible); });
+    const visible = await desktop.windowVisible();
+    if (!visibilityReported) updateVisibility(visible);
     desktop.onInput(onInput);
     desktop.onEnabled((v) => { S.enabled = v; masterInput.checked = v; save(); });
     desktop.setEnabled(S.enabled);

@@ -22,4 +22,6 @@ contextBridge.exposeInMainWorld('desktop', {
   onUpdate: (cb) => ipcRenderer.on('update:state', (_e, state) => cb(state)),
   onInput: (cb) => ipcRenderer.on('input', (_e, m) => cb(m)),
   onEnabled: (cb) => ipcRenderer.on('enabled', (_e, v) => cb(v)),
+  windowVisible: () => call('window:visible'),
+  onWindowVisible: (cb) => ipcRenderer.on('window:visible', (_e, v) => cb(v)),
 });

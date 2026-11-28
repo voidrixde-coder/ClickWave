@@ -38,7 +38,7 @@ export function createSettings({ openSetup, updateSurface }) {
       ...row(t('set.audio'), a.rate ? a.rate + ' Hz · ~' + a.latency + ' ms' : '—'),
       ...row(t('set.played'), String(ui.played)),
       ...row(t('set.packs'), t('set.packsVal', { k: ui.packs.keyboard.length, m: ui.packs.mouse.length, c: ui.packs.controller.length, s: ui.packs.scroll.length })),
-      ...(d ? row(t('set.system'), d.platform + '/' + d.arch + ' · Electron ' + d.electron) : []));
+      ...(d ? row(t('set.system'), d.platform + '/' + d.arch + ' · ' + (d.runtime || 'Electron ' + d.electron)) : []));
     log.replaceChildren(...ui.events.map((e) => h('li', { class: e.ok ? '' : 'off' },
       h('time', {}, e.t.toLocaleTimeString()), e.what, e.ok ? '' : ' (' + t('set.silent') + ')')));
     if (!ui.events.length) log.append(h('li', { class: 'muted' }, t('test.noHistory')));

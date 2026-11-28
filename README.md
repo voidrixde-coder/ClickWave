@@ -6,6 +6,10 @@ ClickWave gives your keyboard, mouse, and controller their own sound, including 
 
 Get the 64-bit Windows installer from the [latest GitHub release](https://github.com/voidrixde-coder/ClickWave/releases/latest).
 
+ClickWave 3.0.0 runs its Windows desktop and background audio in Rust. Close the window to the system tray to free the 3D view and keep your input sounds active. The tray process used around 10 MB of private RAM in our Windows test. An open 3D window uses more memory.
+
+To move from 2.x to 3.0.0, run the new installer once. It installs the Rust edition in its own program folder and reads your existing settings, sound packs, and assignments. The installer is unsigned and may trigger a Windows SmartScreen prompt.
+
 On first launch, ClickWave guides you through language, terms and privacy, appearance, an optional controller test, and sound previews. You can reopen the guide under **Settings → Data & Setup**.
 
 ## Features
@@ -24,9 +28,23 @@ ClickWave detects Xbox, PlayStation, and Nintendo controllers connected through 
 
 The installed Windows app checks GitHub at startup and every two minutes. The top-right status shows availability and download progress. Choose **Restart now** to install a downloaded update immediately, or let ClickWave install it on the next launch. Manual checks and automatic update preferences are under **Settings → Updates**.
 
-If you installed v2.2.0 before the repository became public and see a GitHub sign-in prompt, install v2.2.1 once to switch to the public update feed.
+The Electron update channel stays on 2.2.1. The one-time installer switch enables the Rust edition's update channel.
 
 ## Build from source
+
+### Windows desktop in Rust
+
+Run `cargo build --locked --release --manifest-path rust/Cargo.toml`. The Rust desktop runs the existing interface and device models in the Windows WebView2 Runtime. Global keyboard and mouse input, SDL controller input, playback, profile storage, tray, and updates run in the Rust process. Closing to the tray releases the WebView2 window and keeps the sounds active.
+
+The Rust desktop reads the ClickWave data under `%APPDATA%\ClickWave`. To test with separate settings, set `CLICKWAVE_PROFILE` to a new folder before launching. Place the [SDL 2.32.8 Windows DLL](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.8) beside the executable, or run from the source checkout with the existing SDL dependency installed.
+
+For unpackaged Windows GNU builds, place the x64 WebView2 SDK loader DLL beside the executable as well. The installer supplies it. Use `-Target x86_64-pc-windows-gnullvm` to bundle an LLVM GNU build.
+
+The native background audio engine supports WAV, MP3, FLAC, AAC/MP4 and Vorbis. Opus audio can still be previewed in the interface. Native Opus playback remains open.
+
+Build an installer with `rust/installer/build.ps1` and supply the paths to `makensis.exe`, `SDL2.dll` and SDL's license using `-Nsis`, `-SdlDll` and `-SdlLicense`. For a signed build, supply `-CertificateThumbprint` from a trusted Windows code-signing identity. The build verifies the signatures on the app and installer.
+
+### Electron build and browser preview
 
 Use [Node.js 22 or later](https://nodejs.org).
 
@@ -36,6 +54,8 @@ npm start
 ```
 
 Build the Windows installer and update metadata with `npm run dist -- --win nsis --publish never`. The output is in `dist`. A Windows release includes the installer, its block map, and `latest.yml`. Build the portable Windows version with `npx electron-builder --win portable --x64`.
+
+Use `npm run dist:win:signed` for a signed Windows release. The build in `dist/signed` requires a trusted code-signing identity. Configure its [electron-builder signing options](https://www.electron.build/v26/docs/features/code-signing/code-signing-win/) and keep credentials in the build environment. Before publishing, confirm that Windows reports a valid Authenticode signature for both the installer and `win-unpacked/ClickWave.exe`. Upload the installer, block map, and `latest.yml` from that same build. SmartScreen may still warn on early downloads while the installer builds reputation. [Microsoft SmartScreen guidance](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
 
 | Platform | Input support |
 | --- | --- |
@@ -51,10 +71,10 @@ Controller packs set `"type": "controller"`. V1 definitions use positions such a
 
 ## Project files and diagnostics
 
-- `main.js` and `preload.js` handle the Electron window, tray, and app communication.
-- `lib/` contains input hooks, pack management, profile migration, and updates.
+- `rust/` contains the Windows desktop host, audio, input, update, and installer code. Use `cargo test --locked --manifest-path rust/Cargo.toml` to check profile compatibility, sound packs, and controller input.
+- `main.js`, `preload.js`, and `lib/` contain the legacy Electron host and its desktop services.
 - `renderer/` contains the interface, audio engine, and 3D views.
 - `packs/` contains the included sounds and waveform index.
 - `tools/` contains pack generation and validation scripts. Run `npm run check` for translations, pack imports, controller handling, and update tests.
 
-Settings, imported packs, and custom sounds are stored in the local Electron profile. **Settings → Diagnostics** shows input mode, audio status, and recent inputs.
+Settings, imported packs, and custom sounds are stored in the local ClickWave profile. **Settings → Diagnostics** shows input mode, audio status, and recent inputs.

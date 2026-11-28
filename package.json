@@ -1,7 +1,7 @@
 {
   "name": "clickwave",
   "productName": "ClickWave",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Keyboard, mouse, and controller sounds with Mechvibes pack import",
   "main": "main.js",
   "license": "MIT",
@@ -10,6 +10,7 @@
     "web": "python3 -m http.server 8080",
     "validate": "python3 tools/validate_packs.py",
     "dist": "electron-builder",
+    "dist:win:signed": "electron-builder --win nsis --x64 --publish never --config.win.forceCodeSigning=true --config.directories.output=dist/signed",
     "test": "node tools/test_packs.js",
     "check": "node tools/check_i18n.mjs && node tools/test_packs.js && node --test tools/test_controllers.js tools/test_updates.js"
   },

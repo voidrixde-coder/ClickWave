@@ -24,6 +24,7 @@ let hook = { ok: false, error: null }, controllers = null, controllerError = nul
 let inputReady;
 let updates;
 const sendInput = (message) => { if (win && !win.isDestroyed()) win.webContents.send('input', message); };
+const windowVisible = () => !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized();
 
 // ---------------------------------------------------------------- Einstellungen
 const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { return {}; } };
@@ -98,6 +99,9 @@ function createWindow(hidden) {
     },
   });
   win.setMenuBarVisibility(false);
+  for (const event of ['show', 'hide', 'minimize', 'restore']) {
+    win.on(event, () => win.webContents.send('window:visible', windowVisible()));
+  }
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.on('close', (e) => {
     if (quitting) return;
@@ -168,6 +172,7 @@ ipcMain.handle('settings:set', async (_e, s) => {
   return true;
 });
 ipcMain.on('enabled:set', (_e, v) => setEnabled(v));
+ipcMain.handle('window:visible', windowVisible);
 ipcMain.handle('update:status', () => updates?.status());
 ipcMain.handle('update:check', () => updates?.check(true));
 ipcMain.handle('update:install', () => updates?.install());

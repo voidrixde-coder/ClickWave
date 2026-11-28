@@ -99,7 +99,23 @@ export function setKeyboardCompact(compact) {
 }
 
 // ---------------------------------------------------------------- Packs dekodieren (mit Cache)
-const decoded = new Map();                            // "kind/id" -> Promise<pack>
+const decoded = new Map();
+const MAX_CACHED_PACKS = 4;
+const MAX_CACHED_PACK_BYTES = 8 * 1024 * 1024;
+let decodedBytes = 0;
+
+function dropDecoded(key) {
+  const entry = decoded.get(key);
+  if (!entry) return;
+  decodedBytes -= entry.bytes;
+  decoded.delete(key);
+}
+
+function limitDecoded() {
+  while (decoded.size > MAX_CACHED_PACKS || decodedBytes > MAX_CACHED_PACK_BYTES) {
+    dropDecoded(decoded.keys().next().value);
+  }
+}
 export function waveOfDef(d) {
   const data = d.buf.getChannelData(0), sr = d.buf.sampleRate, from = Math.floor(d.start * sr), to = Math.min(data.length, from + Math.floor(Math.min(d.dur, 0.16) * sr));
   const n = 36, step = Math.max(1, Math.floor((to - from) / n)), out = [];
@@ -113,19 +129,36 @@ function computeWave(pk) {
 }
 export function getDecoded(kind, id) {
   const k = kind + '/' + id;
-  if (!decoded.has(k)) {
-    const p = backend.read(kind, id).then((raw) => engine.decodePack(kind, raw)).then((pk) => {
-      if (!ui.waves[k] && !meta(kind, id)?.wave) ui.waves[k] = computeWave(pk);
-      return pk;
-    });
-    p.catch(() => decoded.delete(k));
-    decoded.set(k, p);
-    if (decoded.size > 24) decoded.delete(decoded.keys().next().value);
+  const cached = decoded.get(k);
+  if (cached) {
+    decoded.delete(k);
+    decoded.set(k, cached);
+    return cached.promise;
   }
-  return decoded.get(k);
+  const entry = { bytes: 0, promise: null };
+  entry.promise = backend.read(kind, id).then((raw) => engine.decodePack(kind, raw)).then((pk) => {
+    if (!ui.waves[k] && !meta(kind, id)?.wave) ui.waves[k] = computeWave(pk);
+    if (decoded.get(k) === entry) {
+      const buffers = new Set(Object.values(pk.defs).map(({ buf }) => buf));
+      for (const buf of buffers) entry.bytes += 4 * buf.length * buf.numberOfChannels;
+      decodedBytes += entry.bytes;
+      limitDecoded();
+    }
+    return pk;
+  });
+  entry.promise.catch(() => { if (decoded.get(k) === entry) dropDecoded(k); });
+  decoded.set(k, entry);
+  limitDecoded();
+  return entry.promise;
 }
 export const waveOf = (kind, p) => p.wave || ui.waves[kind + '/' + p.id] || null;
-export function forgetPack(kind, id) { decoded.delete(kind + '/' + id); }
+export function forgetPack(kind, id) { dropDecoded(kind + '/' + id); }
+
+export function clearSoundCache() {
+  decoded.clear();
+  decodedBytes = 0;
+  fileDefs.clear();
+}
 
 export async function selectPack(kind, id, { preview = S.previewOnSelect } = {}) {
   const token = ++ui.loading[kind];
@@ -152,8 +185,13 @@ export async function refreshPacks() { ui.packs = { keyboard: [], mouse: [], con
 // ---------------------------------------------------------------- eigene Sounds & Overrides
 const fileDefs = new Map();
 export async function fileDef(id) {
-  if (!fileDefs.has(id)) fileDefs.set(id, backend.readSound(id).then((b) => engine.defFromFile(b)));
-  return fileDefs.get(id);
+  const cached = fileDefs.get(id);
+  if (cached) fileDefs.delete(id);
+  const pending = cached || backend.readSound(id).then((bytes) => engine.defFromFile(bytes));
+  fileDefs.set(id, pending);
+  if (!cached) pending.catch(() => { if (fileDefs.get(id) === pending) fileDefs.delete(id); });
+  if (fileDefs.size > 8) fileDefs.delete(fileDefs.keys().next().value);
+  return pending;
 }
 export async function addSoundFile(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
