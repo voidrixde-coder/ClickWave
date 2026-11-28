@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0b12">
+  <meta name="description" content="Custom sounds and live 3D previews for your keyboard, mouse, and controller. Download ClickWave for Windows.">
+  <meta property="og:title" content="ClickWave — Sound for every press">
+  <meta property="og:description" content="A sound studio for your keyboard, mouse, and controller.">
+  <meta property="og:image" content="https://voidrixde-coder.github.io/ClickWave/assets/studio.png">
+  <link rel="canonical" href="https://voidrixde-coder.github.io/ClickWave/">
+  <link rel="icon" href="assets/clickwave.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+  <title>ClickWave — Sound for every press</title>
+</head>
+<body id="top">
+  <a class="skip" href="#content" data-text="skip">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top"><img src="assets/clickwave.png" alt="" width="42" height="42"><span>ClickWave</span></a>
+      <nav aria-label="Main navigation" data-label="navigation">
+        <a href="#devices" data-text="navDevices">Devices</a>
+        <a href="#tray" data-text="navTray">Background sound</a>
+        <a href="#download" data-text="navDownload">Download</a>
+      </nav>
+      <div class="language" role="group" aria-label="Language" data-label="language">
+        <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+        <button type="button" data-lang="de" aria-pressed="false" aria-label="Deutsch">DE</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="hero container" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <h1 id="hero-heading"><span data-text="heroFirst">Sound for</span><br><em data-text="heroSecond">every press.</em></h1>
+        <p class="lede" data-text="heroLead">Make your keyboard, mouse, and controller sound like yours. Pick your sounds, see every press in 3D, and keep the audio going while you work or play.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/voidrixde-coder/ClickWave/releases/download/v3.0.0/ClickWave-3.0.0-Windows-x64.exe" data-text="download">Download for Windows</a>
+          <a class="button secondary" href="https://github.com/voidrixde-coder/ClickWave/releases/tag/v3.0.0" data-text="release">Release notes</a>
+        </div>
+        <p class="build-meta">v3.0.0 <span aria-hidden="true">·</span> Windows x64 <span aria-hidden="true">·</span> 23 MB</p>
+      </div>
+      <figure class="hero-visual">
+        <img src="assets/studio.png" width="1100" height="760" data-alt="studioAlt" alt="ClickWave in dark mode with a mechanical keyboard in 3D and controls for the three active sound profiles" fetchpriority="high">
+      </figure>
+    </section>
+
+    <section class="device-section section-padding" id="devices" aria-labelledby="devices-heading">
+      <div class="container">
+        <div class="section-heading">
+          <h2 id="devices-heading" data-text="devicesTitle">A sound studio for your devices</h2>
+          <p data-text="devicesLead">Try an included sound and see the device you’ll be able to explore in ClickWave.</p>
+        </div>
+        <div class="showcase">
+          <div class="device-tabs" role="tablist" aria-label="Devices" data-label="navDevices">
+            <button id="tab-keyboard" class="device-tab" type="button" role="tab" aria-selected="true" aria-controls="device-panel" data-device="keyboard">
+              <span data-text="keyboard">Keyboard</span><small data-text="keyboardCount">250 sound profiles</small>
+            </button>
+            <button id="tab-mouse" class="device-tab" type="button" role="tab" aria-selected="false" aria-controls="device-panel" tabindex="-1" data-device="mouse">
+              <span data-text="mouse">Mouse</span><small data-text="mouseCount">80 sound profiles</small>
+            </button>
+            <button id="tab-controller" class="device-tab" type="button" role="tab" aria-selected="false" aria-controls="device-panel" tabindex="-1" data-device="controller">
+              <span data-text="controller">Controller</span><small data-text="controllerCount">50 sound profiles</small>
+            </button>
+          </div>
+          <div class="device-panel" id="device-panel" role="tabpanel" aria-labelledby="tab-keyboard" tabindex="0">
+            <div class="device-image"><img id="device-image" src="assets/keyboard.png" alt="3D keyboard preview from ClickWave" width="513" height="265" loading="lazy"></div>
+            <div class="device-detail">
+              <div>
+                <h3 id="sample-title">Deep Thock</h3>
+                <p id="device-description">Assign sounds to individual keys, preview Mechvibes packs, and switch between German ISO and US ANSI layouts.</p>
+              </div>
+              <button class="button play" id="play-sample" type="button" aria-pressed="false">
+                <span class="play-icon" aria-hidden="true"></span><span id="play-text">Play sample</span>
+              </button>
+              <audio id="sample" src="assets/keyboard.wav" preload="none"></audio>
+              <p id="audio-status" class="sr-only" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tray-section section-padding container" id="tray" aria-labelledby="tray-heading">
+      <div class="tray-figure">
+        <div class="tray-caption" data-text="trayLabel">Windows tray test</div>
+        <span class="memory">10<span> MB</span></span>
+        <p data-text="trayTest">Private RAM measured after closing the window to the system tray.</p>
+      </div>
+      <div>
+        <h2 id="tray-heading"><span data-text="trayTitle">Close the window.</span><br><span data-text="trayTitleSecond">Keep the sound.</span></h2>
+        <p data-text="trayLead">ClickWave 3.0 runs input and background sound in Rust. Closing to the tray frees the 3D window. Your sounds keep playing in other apps and games.</p>
+        <p class="secondary-note" data-text="trayNote">The open 3D window uses more memory.</p>
+      </div>
+    </section>
+
+    <section class="download-section section-padding" id="download" aria-labelledby="download-heading">
+      <div class="container">
+        <div class="download-card">
+          <div>
+            <h2 id="download-heading" data-text="downloadTitle">Get ClickWave 3.0</h2>
+            <p data-text="downloadLead">Includes guided setup, custom themes, and your first sound profiles for keyboard, mouse, and controller.</p>
+          </div>
+          <a class="button primary light" href="https://github.com/voidrixde-coder/ClickWave/releases/download/v3.0.0/ClickWave-3.0.0-Windows-x64.exe" data-text="download">Download for Windows</a>
+        </div>
+        <div class="download-details">
+          <details>
+            <summary data-text="upgradeTitle">Upgrading from ClickWave 2.x</summary>
+            <p data-text="upgradeText">Quit ClickWave 2.x from the tray, then run the 3.0 installer once. The Rust edition uses a separate program folder and reads your existing settings, packs, and assignments.</p>
+          </details>
+          <details>
+            <summary data-text="windowsTitle">Windows SmartScreen</summary>
+            <p data-text="windowsText">The 3.0.0 installer is unsigned. Windows may show a SmartScreen prompt. The release includes the installer checksum.</p>
+            <a href="https://github.com/voidrixde-coder/ClickWave/releases/tag/v3.0.0" data-text="release">Release notes</a>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <a class="brand" href="#top"><img src="assets/clickwave.png" alt="" width="34" height="34"><span>ClickWave</span></a>
+    <div class="footer-links">
+      <a href="https://github.com/voidrixde-coder/ClickWave" data-text="source">Source on GitHub</a>
+      <a href="https://github.com/voidrixde-coder/ClickWave/blob/main/CREDITS.md" data-text="credits">Sound credits</a>
+    </div>
+  </footer>
+</body>
+</html>

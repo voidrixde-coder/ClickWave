@@ -6,6 +6,8 @@ ClickWave gives your keyboard, mouse, and controller their own sound, including 
 
 Get the 64-bit Windows installer from the [latest GitHub release](https://github.com/voidrixde-coder/ClickWave/releases/latest).
 
+See the devices and listen to the included sounds on the [ClickWave website](https://voidrixde-coder.github.io/ClickWave/).
+
 ClickWave 3.0.0 runs its Windows desktop and background audio in Rust. Close the window to the system tray to free the 3D view and keep your input sounds active. The tray process used around 10 MB of private RAM in our Windows test. An open 3D window uses more memory.
 
 To move from 2.x to 3.0.0, run the new installer once. It installs the Rust edition in its own program folder and reads your existing settings, sound packs, and assignments. The installer is unsigned and may trigger a Windows SmartScreen prompt.
