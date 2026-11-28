@@ -6,6 +6,7 @@ const { Worker } = require('node:worker_threads');
 const packs = require('./lib/packs');
 const { startControllers } = require('./lib/controllers');
 const { migrateLegacyProfile } = require('./lib/profile');
+const { createUpdates } = require('./lib/updates');
 
 if (process.platform === 'win32') app.setAppUserModelId('de.mechsound.app');
 const PRIVACY_VERSION = 1;
@@ -21,6 +22,7 @@ const WINDOW_ICON = process.platform === 'win32' ? path.join(__dirname, 'assets'
 let win = null, tray = null, quitting = false, enabled = true;
 let hook = { ok: false, error: null }, controllers = null, controllerError = null;
 let inputReady;
+let updates;
 const sendInput = (message) => { if (win && !win.isDestroyed()) win.webContents.send('input', message); };
 
 // ---------------------------------------------------------------- Einstellungen
@@ -162,9 +164,15 @@ ipcMain.handle('settings:set', async (_e, s) => {
   writeSettings(s);
   try { app.setLoginItemSettings({ openAtLogin: !!s.autostart, args: s.autostart ? ['--hidden'] : [] }); } catch { /* Linux ohne Support */ }
   await startApprovedInput(s);
+  if (setupApproved(s) && s.setupComplete) updates?.start();
   return true;
 });
 ipcMain.on('enabled:set', (_e, v) => setEnabled(v));
+ipcMain.handle('update:status', () => updates?.status());
+ipcMain.handle('update:check', () => updates?.check(true));
+ipcMain.handle('update:connect', () => { void updates?.connect(); });
+ipcMain.handle('update:install', () => updates?.install());
+ipcMain.handle('update:open-sign-in', () => shell.openExternal('https://github.com/login/device'));
 
 // ---------------------------------------------------------------- Start
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -175,11 +183,18 @@ else {
     catch (error) { console.error('Legacy profile:', error.message); }
     const settings = readSettings();
     const setupPending = !setupApproved(settings) || !settings.setupComplete;
+    const cli = path.join(process.resourcesPath, 'github-cli', 'gh.exe');
+    updates = createUpdates({
+      app, cli, supported: process.platform === 'win32' && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE && fs.existsSync(cli),
+      automatic: () => readSettings().autoUpdates !== false,
+      report: (state) => { if (win && !win.isDestroyed()) win.webContents.send('update:state', state); },
+    });
     createWindow(process.argv.includes('--hidden') && !setupPending);
     createTray();
     startApprovedInput(settings);
+    if (!setupPending) updates.start();
   });
-  app.on('before-quit', () => { quitting = true; controllers?.stop(); });
+  app.on('before-quit', () => { quitting = true; controllers?.stop(); updates?.stop(); });
   app.on('will-quit', () => globalShortcut.unregisterAll());
   app.on('window-all-closed', () => { /* läuft im Tray weiter */ });
 }

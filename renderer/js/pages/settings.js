@@ -1,12 +1,12 @@
 import { h, icon, slider, toggle, segmented, toast } from '../widgets.js';
 import { t } from '../i18n.js';
-import { S, ui, engine, desktop, backend, save, doImport, padStatus, activePad, DEVICE_KINDS } from '../core.js';
+import { S, ui, engine, desktop, backend, save, saveNow, doImport, padStatus, activePad, DEVICE_KINDS, emit } from '../core.js';
 import { applyTheme } from '../theme.js';
 
-const TABS = [['audio', 'volume'], ['app', 'monitor'], ['data', 'shield'], ['diagnostics', 'pulse']];
+const TABS = [['audio', 'volume'], ['app', 'monitor'], ['updates', 'download'], ['data', 'shield'], ['diagnostics', 'pulse']];
 const percent = (v) => Math.round(v * 100) + ' %';
 
-export function createSettings({ openSetup }) {
+export function createSettings({ openSetup, updateSurface }) {
   const el = h('section', { class: 'page', id: 'page-settings', 'aria-labelledby': 'h-set' });
   const title = h('h1', { id: 'h-set' }), sub = h('p', { class: 'home-subtitle' });
   const tabs = h('div', { class: 'settings-tabs' }), body = h('div', { class: 'panels', role: 'tabpanel', id: 'settings-panel' });
@@ -99,7 +99,16 @@ export function createSettings({ openSetup }) {
         h('button', { class: 'btn', onclick: () => { ui.events.length = 0; renderDiag(); } }, icon('trash'), t('set.clearLog'))),
     ];
   }
-  const panels = { audio: audioPanel, app: appPanel, data: dataPanel, diagnostics: diagnosticPanel };
+  const updatesPanel = () => [
+    panel('download', 'set.tab.updates', h('p', { class: 'muted' }, t('update.how')),
+      toggle({ label: t('update.automatic'), checked: S.autoUpdates, onChange: async (enabled) => {
+        S.autoUpdates = enabled;
+        emit('updates-preference');
+        await saveNow();
+        if (enabled && desktop) updateSurface.check();
+      } }), updateSurface.panel),
+  ];
+  const panels = { audio: audioPanel, app: appPanel, updates: updatesPanel, data: dataPanel, diagnostics: diagnosticPanel };
 
   function render() {
     title.textContent = t('nav.settings');

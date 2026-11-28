@@ -14,6 +14,10 @@ Voraussetzung für den Start aus dem Quellcode ist [Node.js 22 oder neuer](https
 
 Beim ersten Start führt ClickWave durch Sprache, Nutzungsbedingungen, Datenschutzhinweis, Design, einen optionalen Controller-Test und die Soundvorschau. Unter **Einstellungen → Daten & Setup** lassen sich der Assistent, der Datenschutzhinweis und die Nutzungsbedingungen erneut öffnen. Unter **Design → Geräte** hat jedes Modell seine eigene Gehäusefarbe.
 
+### Updates unter Windows
+
+Installierte Windows-Versionen prüfen GitHub beim Start und alle zwei Minuten. Sobald ein Update verfügbar ist, zeigt ClickWave den Download oben rechts an. Nach dem Download kannst du direkt neu starten. Bei aktivierten automatischen Updates wird ein bereits geladenes Update beim nächsten Start installiert. Unter **Einstellungen → Updates** kannst du die Prüfung auch manuell auslösen. Für das private Repository muss dein GitHub-Konto Zugriff haben.
+
 | System | Hinweis |
 |---|---|
 | Windows | Läuft direkt. Manche Virenscanner melden globale Tastatur-Hooks (`uiohook`) fälschlich; ggf. Ausnahme setzen. |

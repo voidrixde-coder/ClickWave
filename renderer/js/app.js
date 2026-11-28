@@ -11,6 +11,7 @@ import { createLook } from './pages/look.js';
 import { createSettings } from './pages/settings.js';
 import { createSetup } from './setup.js';
 import { createInputTests } from './pages/input-tests.js';
+import { createUpdateSurface } from './updates.js';
 
 const NAV_GROUPS = [
   ['nav.workspace', [['home', 'home', 'nav.home'], ['controllers', 'pulse', 'test.nav']]],
@@ -194,6 +195,7 @@ async function init() {
   if (S.randomOnStart) { S.accent = randomAccent(); S.themeId = 'custom'; }
   setLang(S.lang || diagnostics?.setupLanguage || detectLang());
   applyTheme(S);
+  const updateSurface = createUpdateSurface(desktop);
   const setup = createSetup({ privacyVersion, termsVersion, refreshInput: async () => {
     if (desktop) useInput(await desktop.diag());
   } });
@@ -206,7 +208,7 @@ async function init() {
   const setMasterText = () => { label.textContent = t('home.master'); masterInput.setAttribute('aria-label', t('home.master')); };
 
   pages = { home: createHome({ master }), library: createLibrary(), editor: createEditor(), look: createLook(),
-    controllers: createInputTests(), settings: createSettings({ openSetup: setup.open }) };
+    controllers: createInputTests(), settings: createSettings({ openSetup: setup.open, updateSurface }) };
   const main = $('main'); Object.values(pages).forEach((p) => { p.el.hidden = true; main.append(p.el); });
   $('#side').replaceChildren(h('a', { class: 'brand', href: '#home', 'aria-label': 'ClickWave' }, h('img', { class: 'mark', src: '../assets/icon.png', alt: '', width: 38, height: 38 }), h('b', {}, 'ClickWave')), sideNav, foot);
 

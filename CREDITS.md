@@ -28,6 +28,7 @@ ClickWave 2.1 enthält 277 zusätzliche, für Geräte-Eingaben bearbeitete Profi
 | [Three.js](https://github.com/mrdoob/three.js) | lokaler WebGL-Renderer und glTF-Lader; MIT, siehe `renderer/js/vendor/LICENSE` |
 | [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) | mitgelieferte UI-Schrift, SIL Open Font License 1.1, siehe `renderer/assets/fonts/manrope-ofl.txt` |
 | [Google Draco](https://github.com/google/draco) | glTF-Geometriekompression; Apache-2.0, siehe `renderer/js/vendor/draco/LICENSE` |
+| [GitHub CLI](https://github.com/cli/cli) | GitHub-Anmeldung für Updates im Windows-Installer. MIT, siehe `resources/github-cli/LICENSE` in der Installation. |
 
 **Hinweise**
 

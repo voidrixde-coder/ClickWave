@@ -1,0 +1,27 @@
+body { display: flex; flex-direction: column; }
+.app { flex: 1; min-height: 0; }
+.update-rail {
+  flex: none; display: flex; justify-content: flex-end; padding: 7px clamp(9px, 2vw, 23px);
+  border-bottom: 1px solid var(--studio-edge); background: var(--studio-shell);
+}
+.update-chip, .update-inline {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  min-width: 0; font-size: 12px; font-weight: 700;
+}
+.update-chip {
+  justify-content: flex-end; padding: 4px 6px 4px 9px; border-radius: 10px;
+  background: var(--studio-card); border: 1px solid var(--studio-edge);
+}
+.update-glyph { width: 17px; height: 17px; color: var(--accent); }
+.update-message { min-width: 0; overflow-wrap: anywhere; }
+.update-meter { display: inline-flex; align-items: center; gap: 7px; min-width: 100px; color: var(--mute); }
+.update-meter progress { width: 83px; height: 10px; accent-color: var(--accent); }
+.update-action.btn { height: 29px; min-height: 29px; font-size: 11px; padding-inline: 8px; }
+.update-inline { padding: 9px; border: 1px solid var(--studio-edge); border-radius: 9px; background: var(--studio-shell); }
+.update-code { padding: 2px 5px; border-radius: 5px; color: var(--accent); background: var(--surface2); font-size: 13px; font-weight: 800; }
+[data-phase="checking"] .update-glyph, [data-phase="installing"] .update-glyph { animation: update-spin 1.6s linear infinite; }
+@keyframes update-spin { to { rotate: 360deg; } }
+@media (max-width: 560px) {
+  .update-chip { justify-content: flex-start; font-size: 11px; }
+  .update-rail { padding: 5px; }
+}

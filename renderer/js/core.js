@@ -48,6 +48,7 @@ export const DEFAULTS = {
   bg: { type: 'none', image: null, preset: null, blur: 8, dim: 45 },
   studioStyle: 'glass', studioDensity: 'roomy', deviceColors: {},
   masterVol: 1, panWidth: 1, previewOnSelect: true, wheelFromPack: false, reduceMotion: false, startPage: 'home',
+  autoUpdates: true,
   enabled: true, kbEnabled: true, kbCompact: true, mouseEnabled: true, kbPack: 'cherrymx-blue-abs', mousePack: 'logi-g502',
   padEnabled: true, padPack: 'arcade-click', padVol: 0.8, kbVol: 0.8, mouseVol: 0.8, pitchVar: 0.03, pan: true, keyUp: true, autostart: false, closeToTray: true,
   fav: { keyboard: [], mouse: [], controller: [] },
