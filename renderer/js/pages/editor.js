@@ -1,4 +1,4 @@
-import { h, icon, slider, segmented } from '../widgets.js';
+import { h, icon, slider, segmented, confirmAction } from '../widgets.js';
 import { keyboardView, mouseView, controllerView, keyboardSizeButton } from '../devices.js';
 import { PAD_GROUPS } from '../controller.js';
 import { t } from '../i18n.js';
@@ -30,9 +30,13 @@ export function createEditor() {
 
   const title = h('h1', { id: 'h-editor' });
   const sub = h('p', { class: 'muted' });
-  const tabs = h('div', {});
+  const tabs = h('div', { class: 'editor-tabs' });
   const resetAll = h('button', { class: 'btn', onclick: async () => {
-    if (!confirm(t('editor.resetAllConfirm'))) return;
+    const confirmed = await confirmAction({
+      title: t('editor.resetAll'), message: t('editor.resetAllConfirm'),
+      cancel: t('common.cancel'), action: t('common.reset'), glyph: 'reset',
+    });
+    if (!confirmed) return;
     for (const kind of DEVICE_KINDS) await setSlot(kind, Object.keys(S.map[kind]), null);
   } });
   const groups = h('div', { class: 'chips' });
@@ -41,7 +45,7 @@ export function createEditor() {
   const stage = h('div', { class: 'panel stage' });
   const inspector = h('div', { class: 'panel inspector' });
   const legend = h('p', { class: 'legend muted' });
-  el.append(h('header', { class: 'page-head' }, h('div', {}, title, sub), h('div', { class: 'head-actions' }, resetAll)), tabs, stage, inspector, legend);
+  el.append(h('header', { class: 'page-head' }, h('div', {}, title, sub), h('div', { class: 'head-actions' }, resetAll)), tabs, h('div', { class: 'editor-workspace' }, h('div', { class: 'editor-canvas' }, stage, legend), inspector));
 
   // ---------------------------------------------------------------- Auswahl & Inspektor
   const curKeys = () => [...sel[tab]];

@@ -1,0 +1,10 @@
+MANDO PS5 ANIMADO by kawan52xd (Sketchfab account kawan525252)
+Creator: https://sketchfab.com/kawan525252
+Source: https://sketchfab.com/3d-models/mando-ps5-animado-9c5535da9ff44ccbbcaa7626fc8f202b
+License: Creative Commons Attribution 4.0 International
+License terms: https://creativecommons.org/licenses/by/4.0/
+
+ClickWave uses an adapted copy in renderer/assets/models/ps.glb. The project
+converted the model to optimized glTF and separated and positioned the
+controls for local input animation. The original source GLB carries these
+creator, source and license details in its asset metadata.

@@ -68,7 +68,8 @@ export function createSettings({ openSetup, updateSurface }) {
       starts.map(([value, key]) => h('option', { value }, t(key))));
     start.value = S.startPage;
     return [
-      panel('monitor', 'set.system', option('autostart', 'set.autostart'), option('closeToTray', 'set.tray'),
+      panel('monitor', 'set.system', !updateSurface.store && option('autostart', 'set.autostart'),
+        option('closeToTray', 'set.tray'),
         h('label', { class: 'setting-range' }, t('set.startPage'), start),
         h('p', { class: 'muted' }, t('set.shortcut'), ' ', h('kbd', {}, 'Ctrl'), ' + ', h('kbd', {}, 'Alt'), ' + ', h('kbd', {}, 'M'))),
       panel('palette', 'nav.look', option('reduceMotion', 'set.reduceMotion', () => applyTheme(S)),
@@ -96,12 +97,12 @@ export function createSettings({ openSetup, updateSurface }) {
       panel('pulse', 'set.diag', diag,
         h('a', { class: 'btn', href: '#controllers/keyboard' }, icon('pulse'), t('test.title'))),
       panel('keyboard', 'set.log', log,
-        h('button', { class: 'btn', onclick: () => { ui.events.length = 0; renderDiag(); } }, icon('trash'), t('set.clearLog'))),
+        h('button', { class: 'btn', onclick: () => { ui.events.length = 0; emit('input-activity'); renderDiag(); } }, icon('trash'), t('set.clearLog'))),
     ];
   }
   const updatesPanel = () => [
-    panel('download', 'set.tab.updates', h('p', { class: 'muted' }, t('update.how')),
-      toggle({ label: t('update.automatic'), checked: S.autoUpdates, onChange: async (enabled) => {
+    panel('download', 'set.tab.updates', updateSurface.store ? null : h('p', { class: 'muted' }, t('update.how')),
+      !updateSurface.store && toggle({ label: t('update.automatic'), checked: S.autoUpdates, onChange: async (enabled) => {
         S.autoUpdates = enabled;
         emit('updates-preference');
         await saveNow();

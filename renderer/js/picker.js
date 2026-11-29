@@ -1,4 +1,4 @@
-import { h, icon, toast, waveSvg } from './widgets.js';
+import { h, icon, toast, waveSvg, segmented } from './widgets.js';
 import { t } from './i18n.js';
 import { S, ui, K, DEVICE_KINDS, engine, getDecoded, waveOf, waveOfDef, sampleLabel, addSoundFile, removeSoundFile, fileDef, save } from './core.js';
 
@@ -48,9 +48,17 @@ export function pickSound({ title, target, current }) {
     const listBox = h('div', { class: 'pk-list', role: 'listbox' });
     const tabsBox = h('div', {});
     function renderLeft() {
-      tabsBox.replaceChildren(h('div', { class: 'seg small', role: 'tablist' },
-        ...[['lib', t('picker.library')], ['files', t('picker.files')]].map(([id, label]) =>
-          h('button', { role: 'tab', 'aria-selected': String(st.tab === id), onclick: () => { st.tab = id; st.sel = null; st.samples = []; st.src = null; renderAll(); } }, label))));
+      const hasFocus = tabsBox.contains(document.activeElement);
+      const items = ['lib', 'files'].map((id) => ({ id, text: t(id === 'lib' ? 'picker.library' : 'picker.files') }));
+      tabsBox.replaceChildren(segmented(items, st.tab, (id) => {
+        if (st.tab === id) return;
+        st.tab = id;
+        st.sel = null;
+        st.samples = [];
+        st.src = null;
+        renderAll();
+      }, { label: t('picker.title') }));
+      if (hasFocus) tabsBox.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
       search.hidden = st.tab !== 'lib';
       renderList();
     }
@@ -62,7 +70,7 @@ export function pickSound({ title, target, current }) {
           const list = (ui.packs[kind] || []).filter((p) => !q || p.name.toLowerCase().includes(q));
           if (!list.length) continue;
           body.append(h('div', { class: 'pk-group' }, kindName[kind]));
-          list.forEach((p) => body.append(h('button', { class: 'pk-item' + (st.src && st.src.id === p.id && st.src.kind === kind ? ' on' : ''), role: 'option', onclick: () => openPack(kind, p.id) },
+          list.forEach((p) => body.append(h('button', { class: 'pk-item' + (st.src && st.src.id === p.id && st.src.kind === kind ? ' on' : ''), role: 'option', 'aria-selected': String(st.src?.kind === kind && st.src.id === p.id), onclick: () => openPack(kind, p.id) },
             waveSvg(waveOf(kind, p), 'wave mini'), h('span', { class: 'nm' }, p.name))));
         }
       } else {

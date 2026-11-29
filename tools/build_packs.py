@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Baut die komplette Sound-Bibliothek (80 Keyboard + 20 Maus) im Mechvibes-Sprite-Format.
-Quellen: Mechvibes-Repo, KeySounds, Mechvibes++, MechKeys, wayclick_soundpacks, eigene ZIPs.
+Quellen: Mechvibes-Repo, KeySounds, Mechvibes++, MechKeys.
 Zusätzlich werden DSP-Varianten und rein synthetische Packs erzeugt (als solche markiert)."""
 import json, os, re, math, shutil, subprocess
 import numpy as np
@@ -12,16 +12,12 @@ from pathlib import Path
 SR = 44100
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'packs'))
 S = dict(KS='/tmp/src/KeySounds/src/assets/packs', PP='/tmp/src/MechVibesPlusPlus/src/sounds',
-         MK='/tmp/src/MechKeys/sounds', WC='/tmp/src/wayclick_soundpacks', MV='/tmp/mv/soundpacks', USER='/tmp/z')
+         MK='/tmp/src/MechKeys/sounds', MV='/tmp/mv/soundpacks')
 rng = np.random.default_rng(75)
 
 ALL_CODES = [*range(1, 84), 86, 87, 88, 3612, 3613, 3637, 3639, 3640, 3653, 3655, 3657, 3663, 3665, 3666, 3667,
              3675, 3676, 3677, 57416, 57419, 57421, 57424, 60999, 61000, 61001, 61003, 61005, 61007,
              61008, 61009, 61010, 61011]
-EVDEV = {96: 3612, 97: 3613, 98: 3637, 100: 3640, 102: 3655, 103: 57416, 104: 3657, 105: 57419, 106: 57421,
-         107: 3663, 108: 57424, 109: 3665, 110: 3666, 111: 3667, 125: 3675, 126: 3676, 127: 3677}
-
-
 # ---------------------------------------------------------------- Audio-Helfer
 def decode(path):
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'],
@@ -136,35 +132,6 @@ def load_v1_multi(d, pid, name, origin, source, lic='', tags=()):
                 p.add(str(c), x, tag=f)
             if up is not None and f'{c}-up' not in p.map:
                 p.add(f'{c}-up', up, tag=upf)
-    return p
-
-
-def load_wayclick(d, pid, name, origin, source, lic='', tags=()):
-    cfg = readcfg(d)
-    p = Pack(pid, name, 'keyboard', origin, source, lic, tags)
-    cache = {}
-
-    def get(fn):
-        f = find_file(d, fn)
-        if not f:
-            return None, None
-        if f not in cache:
-            cache[f] = clean(decode(f))
-        return cache[f], f
-
-    for k, fn in cfg['mappings'].items():
-        c = int(k)
-        c = EVDEV.get(c, c if c < 100 else None)
-        if c is None:
-            continue
-        x, f = get(fn)
-        if x is not None:
-            p.add(str(c), x, tag=f)
-    dfl = [g for g in (get(f) for f in cfg.get('defaults', [])) if g[0] is not None]
-    for c in ALL_CODES:
-        if str(c) not in p.map and dfl:
-            x, f = dfl[c % len(dfl)]
-            p.add(str(c), x, tag=f)
     return p
 
 
@@ -431,17 +398,6 @@ def main():
         d = os.path.join(S['MK'], pid)
         nm = readcfg(d)['name'].replace('(synth)', '(Synth)')
         kb.append(load_v1_multi(d, 'mk-' + pid, nm, 'synth', 'MechKeys (MIT)', 'MIT', ['Synth']))
-    wc = {'audio_pack_1': 'Audio Pack 1', 'rosenclick': 'Rosenclick', 'tealios_v2': 'Tealios V2',
-          'glorious_panda': 'Glorious Panda', 'minimal_tick': 'Minimal Tick',
-          'steelseries_apex_pro_v2': 'SteelSeries Apex Pro V2', 'sine_bumps': 'Sine Bumps',
-          'unicomp_classic': 'Unicomp Classic', 'kailh_box_white': 'Kailh Box White'}
-    for pid, nm in wc.items():
-        lic = 'GPL-3.0' if pid == 'tealios_v2' else 'Community'
-        kb.append(load_wayclick(os.path.join(S['WC'], pid), pid.replace('_', '-'), nm, 'real',
-                                'wayclick_soundpacks (Community)', lic, ['Community']))
-    for pid, nm in (('zoom75-real', 'Zoom75 Real'), ('zoom75-real2', 'Zoom75 Real 2 (clean)')):
-        kb.append(load_v1_single(os.path.join(S['USER'], pid), pid, nm, 'real', 'Eigene Aufnahme (Upload)',
-                                 'Eigen', ['Zoom75', 'Eigene']))
     n_real = len(kb)
     print('Keyboard-Packs aus echten Quellen:', n_real)
 
@@ -458,11 +414,10 @@ def main():
     need = 80 - n_real - len(synth)
     byid = {p.id: p for p in kb if p.origin == 'real'}
     order = ['cherrymx-blue-abs', 'cherrymx-brown-pbt', 'cherrymx-red-abs', 'cherrymx-black-pbt',
-             'topre-purple-hybrid-pbt', 'eg-oreo', 'eg-crystal-purple', 'nk-cream', 'kailh-box-white', 'tealios-v2',
-             'steelseries-apex-pro-v2', 'unicomp-classic', 'mxblue-travel', 'turquoise', 'holy-pandas',
-             'zoom75-real', 'zoom75-real2', 'cherrymx-blue-pbt', 'cherrymx-brown-abs', 'cherrymx-red-pbt',
-             'cherrymx-black-abs', 'cream-travel', 'mxblack-travel', 'mxbrown-travel', 'rosenclick',
-             'glorious-panda', 'sine-bumps', 'minimal-tick', 'audio-pack-1']
+             'topre-purple-hybrid-pbt', 'eg-oreo', 'eg-crystal-purple', 'nk-cream',
+             'mxblue-travel', 'turquoise', 'holy-pandas', 'cherrymx-blue-pbt',
+             'cherrymx-brown-abs', 'cherrymx-red-pbt', 'cherrymx-black-abs', 'cream-travel',
+             'mxblack-travel', 'mxbrown-travel']
     vn = list(VARIANTS)
     variants, seen, i = [], set(), 0
     while len(variants) < need:

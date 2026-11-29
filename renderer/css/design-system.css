@@ -1,0 +1,309 @@
+:root {
+  --neutral: #f2f2f6;
+  --card: #fff;
+  --raised: #ececf2;
+  --edge: #d9dae4;
+  --ink: #1a1923;
+  --subtle: #545364;
+  --depth: #a9a6b9;
+  --shade: #171325;
+  --tint: 7%;
+  --radius: 16px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-control: 9px;
+  --radius-section: 17px;
+  --radius-stage: 14px;
+  --duration-fast: 140ms;
+  --duration-enter: 200ms;
+  --ease: cubic-bezier(.2, .75, .25, 1);
+  --shell-border: var(--line);
+  --shell-surface: color-mix(in oklab, var(--surface-base), var(--bg-base) 42%);
+  --panel-surface: var(--surface-base);
+  --control-surface: color-mix(in oklab, var(--surface-base), var(--surface2) 34%);
+  --hover-surface: color-mix(in oklab, var(--surface2), var(--palette) 9%);
+  --selected-surface: color-mix(in oklab, var(--surface-base), var(--palette) 15%);
+  --selected-border: color-mix(in oklab, var(--line), var(--palette) 48%);
+  --accent-text: color-mix(in oklab, var(--text), var(--accent) 57%);
+  --focus-ring: color-mix(in oklab, var(--text) 12%, var(--accent));
+  --shadow-surface: 0 1px 2px color-mix(in srgb, var(--shade) 8%, transparent);
+  --shadow-float: 0 22px 65px -25px color-mix(in srgb, var(--shade) 68%, transparent),
+    0 4px 12px color-mix(in srgb, var(--shade) 14%, transparent);
+  --studio-card: var(--panel-surface);
+  --studio-shell: var(--shell-surface);
+  --studio-edge: var(--shell-border);
+  --studio-glow: color-mix(in oklab, var(--palette) 15%, transparent);
+  --stage-surface: color-mix(in oklab, var(--bg-base), var(--raised) 33%);
+  --stage-light: color-mix(in oklab, var(--palette) 22%, transparent);
+  --stage-grid: color-mix(in oklab, var(--text) 8%, transparent);
+  --test-line: var(--line);
+  --test-surface: var(--surface2);
+}
+
+:root[data-mode="dark"] {
+  --neutral: #101014;
+  --card: #19191f;
+  --raised: #22222b;
+  --edge: #343440;
+  --ink: #f5f4fb;
+  --subtle: #b5b3c5;
+  --depth: #080810;
+  --shade: #08080d;
+  --stage-grid: color-mix(in oklab, var(--text) 10%, transparent);
+}
+
+:root[data-studio="matte"] {
+  --stage-light: color-mix(in oklab, var(--palette) 12%, transparent);
+  --shadow-surface: none;
+}
+
+:root[data-studio="contrast"] {
+  --shell-border: color-mix(in oklab, var(--line), var(--text) 25%);
+  --stage-grid: color-mix(in oklab, var(--text) 15%, transparent);
+  --selected-border: var(--accent);
+}
+
+:root[data-bg="on"] {
+  --panel-surface: color-mix(in srgb, var(--surface-base) 93%, transparent);
+  --shell-surface: color-mix(in srgb, var(--surface-base) 96%, transparent);
+}
+
+body {
+  background: none;
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 16px;
+  font-weight: 780;
+  letter-spacing: -.025em;
+}
+
+h3 {
+  font-size: 13px;
+  font-weight: 760;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.btn, .icon-btn, .mini, .setup-button {
+  min-height: 38px;
+  color: var(--text);
+  background: var(--control-surface);
+  border: 1px solid var(--shell-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.25;
+  transition: background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+}
+
+.btn {
+  padding: 8px 12px;
+  text-decoration: none;
+}
+
+.icon-btn {
+  width: 38px;
+  padding: 0;
+}
+
+.btn:hover:not(:disabled), .icon-btn:hover:not(:disabled),
+.mini:hover:not(:disabled), .setup-button:hover:not(:disabled) {
+  background: var(--hover-surface);
+  color: var(--text);
+  border-color: var(--selected-border);
+  filter: none;
+}
+
+.btn.primary, .setup-button.setup-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+.btn.primary:hover:not(:disabled), .setup-button.setup-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 94%, var(--accent-ink));
+  color: var(--accent-ink);
+}
+
+.btn:disabled, .icon-btn:disabled, .setup-button:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+
+.link {
+  color: var(--accent-text);
+  text-underline-offset: 3px;
+}
+
+.panel, .page .panel, .pack {
+  min-width: 0;
+  background: var(--panel-surface);
+  border: 1px solid var(--shell-border);
+  border-radius: var(--radius-section);
+  box-shadow: var(--shadow-surface);
+}
+
+.seg {
+  gap: 3px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--shell-border);
+  background: var(--control-surface);
+  border-radius: 12px;
+}
+
+.seg button, .page .seg button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--mute);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 730;
+}
+
+.seg button:hover {
+  background: var(--hover-surface);
+  color: var(--text);
+}
+
+.seg button[aria-selected="true"], .page .seg button[aria-selected="true"] {
+  color: var(--text);
+  background: var(--panel-surface);
+  border-color: var(--selected-border);
+  box-shadow: var(--shadow-surface);
+}
+
+.seg button i {
+  color: var(--mute);
+  font-size: 10px;
+  background: var(--surface2);
+  border-radius: 5px;
+  padding-inline: 4px;
+}
+
+.chip {
+  min-height: 34px;
+  padding-inline: 11px;
+  border-radius: 8px;
+  color: var(--mute);
+  background: var(--control-surface);
+  border-color: var(--shell-border);
+}
+
+.chip:hover, .chip[aria-pressed="true"], .chip.on {
+  color: var(--text);
+  background: var(--selected-surface);
+  border-color: var(--selected-border);
+}
+
+input:is([type="search"], [type="text"]), .library-filters select, .settings-card select {
+  min-height: 39px;
+  min-width: 0;
+  padding: 7px 11px;
+  border: 1px solid var(--shell-border);
+  border-radius: var(--radius-control);
+  background: var(--control-surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+input::placeholder {
+  color: var(--mute);
+}
+
+input[type="range"] {
+  min-width: 0;
+}
+
+.switch {
+  min-height: 32px;
+  color: var(--text);
+}
+
+.switch .track {
+  border-color: var(--shell-border);
+}
+
+.switch input:focus-visible + .track {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.slider output {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.pill {
+  max-width: 100%;
+  border-radius: 7px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.pill.warn {
+  color: var(--warn);
+  border-color: color-mix(in oklab, var(--warn) 40%, var(--line));
+}
+
+[data-density="compact"] {
+  --space-4: 12px;
+  --space-5: 14px;
+  --space-6: 18px;
+  --space-8: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-enter: 0ms;
+  }
+  #page-library .pack[data-preview] .wave {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .side-nav a[aria-current="page"], .seg button[aria-selected="true"],
+  .chip[aria-pressed="true"], .library-views button[aria-pressed="true"] {
+    border-color: Highlight;
+    color: Highlight;
+  }
+}

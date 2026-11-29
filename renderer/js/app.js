@@ -1,4 +1,4 @@
-import { h, icon, toggle, toast, $ } from './widgets.js';
+import { h, toggle, toast, $ } from './widgets.js';
 import { t, setLang, detectLang, getLang } from './i18n.js';
 import { applyTheme, randomAccent } from './theme.js';
 import { DOM_TO_UIO, keyLabel, MOUSE_BTN, MOUSE_LABEL_KEY } from './keys.js';
@@ -14,18 +14,16 @@ import { createSetup } from './setup.js';
 import { createInputTests } from './pages/input-tests.js';
 import { createUpdateSurface } from './updates.js';
 
-const NAV_GROUPS = [
-  ['nav.workspace', [['home', 'home', 'nav.home'], ['controllers', 'pulse', 'test.nav']]],
-  ['nav.customize', [['library', 'sound-bank', 'nav.library'], ['editor', 'keyboard', 'nav.editor'], ['look', 'palette', 'nav.look']]],
-  [null, [['settings', 'settings', 'nav.settings']]],
-];
-let pages = {}, current = null;
+import { createShell, NAV_GROUPS } from './shell.js';
+
+let pages = {}, current = null, shell;
 
 // ---------------------------------------------------------------- Eingabe
 const pressed = new Set();
 function note(what, ok) {
   ui.events.unshift({ t: new Date(), what, ok }); ui.events.length = Math.min(ui.events.length, 14);
   if (ok) ui.played++;
+  emit('input-activity');
 }
 const each = (fn) => Object.values(pages).forEach(fn);
 function onInput(m) {
@@ -132,26 +130,6 @@ function attachDomInput() {                           // Browser-Modus bzw. Fall
   });
 }
 
-// ---------------------------------------------------------------- Seitenleiste
-const sideNav = h('nav', { class: 'side-nav' }), foot = h('div', { class: 'side-foot' });
-function renderSide() {
-  sideNav.replaceChildren(...NAV_GROUPS.map(([heading, links]) => h('div', { class: 'nav-group' },
-    heading && h('div', { class: 'nav-heading' }, t(heading)),
-    h('ul', {}, links.map(([id, ic, key]) => h('li', {}, h('a', {
-      href: '#' + id, 'data-page': id, title: t(key), 'aria-label': t(key), 'aria-current': current === id ? 'page' : null,
-    }, icon(ic), h('span', {}, t(key)))))))));
-  const effDark = document.documentElement.dataset.mode === 'dark';
-  const lang = getLang();
-  foot.replaceChildren(
-    h('button', { class: 'btn utility-mode', id: 'modeBtn', title: t('look.toggleMode'), 'aria-label': t('look.toggleMode'), onclick: () => {
-      S.mode = effDark ? 'light' : 'dark'; applyTheme(S); save(); renderSide(); if (current === 'look') pages.look.render();
-    } }, icon(effDark ? 'sun' : 'moon'), h('span', {}, t(effDark ? 'look.light' : 'look.dark'))),
-    h('button', { class: 'btn utility-lang', id: 'langBtn', title: t('look.language'), 'aria-label': t('look.language'), onclick: () => {
-      const next = lang === 'de' ? 'en' : 'de'; S.lang = next; setLang(next); save(); emit('lang');
-    } }, icon('globe'), h('span', {}, lang.toUpperCase())));
-}
-document.addEventListener('clickwave-theme', renderSide);
-
 // ---------------------------------------------------------------- Routing
 const ids = NAV_GROUPS.flatMap(([, links]) => links.map(([id]) => id));
 function route() {
@@ -163,7 +141,7 @@ function route() {
   if (id === 'controllers') pages[id].render(tab || 'controller');
   else pages[id].render();
   if (pages[id].show) pages[id].show();
-  renderSide();
+  shell.setPage(id);
   $('main').scrollTop = 0;
 }
 
@@ -198,25 +176,49 @@ async function init() {
   if (S.randomOnStart && !diagnostics?.reopened) { S.accent = randomAccent(); S.themeId = 'custom'; }
   setLang(S.lang || diagnostics?.setupLanguage || detectLang());
   applyTheme(S);
-  const updateSurface = createUpdateSurface(desktop);
+  const updateSurface = createUpdateSurface(desktop, {
+    store: diagnostics?.storeManaged === true, current: diagnostics?.version,
+  });
   const setup = createSetup({ privacyVersion, termsVersion, refreshInput: async () => {
     if (desktop) useInput(await desktop.diag());
   } });
-  document.addEventListener('system-theme', () => { setup.applyPreview(); renderSide(); });
+  document.addEventListener('system-theme', () => setup.applyPreview());
 
   const label = h('b', { class: 'master-label' });
   const master = toggle({ label: '', plain: true, checked: S.enabled, onChange: (v) => { S.enabled = v; save(); desktop && desktop.setEnabled(v); } });
   const masterInput = master.querySelector('input');
+  master.classList.add('master-control');
   master.prepend(label);
   const setMasterText = () => { label.textContent = t('home.master'); masterInput.setAttribute('aria-label', t('home.master')); };
 
-  pages = { home: createHome({ master }), library: createLibrary(), editor: createEditor(), look: createLook(),
+  pages = { home: createHome(), library: createLibrary(), editor: createEditor(), look: createLook(),
     controllers: createInputTests(), settings: createSettings({ openSetup: setup.open, updateSurface }) };
   const main = $('main'); Object.values(pages).forEach((p) => { p.el.hidden = true; main.append(p.el); });
-  $('#side').replaceChildren(h('a', { class: 'brand', href: '#home', 'aria-label': 'ClickWave' }, h('img', { class: 'mark', src: '../assets/icon.png', alt: '', width: 38, height: 38 }), h('b', {}, 'ClickWave')), sideNav, foot);
+  shell = createShell({
+    master,
+    onTheme() {
+      S.mode = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark';
+      applyTheme(S);
+      save();
+      if (current === 'look') pages.look.render();
+    },
+    onLanguage() {
+      S.lang = getLang() === 'de' ? 'en' : 'de';
+      setLang(S.lang);
+      save();
+      emit('lang');
+    },
+  });
 
   addEventListener('hashchange', route);
-  on('lang', () => { setMasterText(); renderSide(); if (current) pages[current].render(); });
+  on('lang', () => {
+    setMasterText();
+    shell.localize();
+    if (current) {
+      shell.setPage(current);
+      pages[current].render();
+    }
+  });
   engine.ensure();
 
   if (desktop) {

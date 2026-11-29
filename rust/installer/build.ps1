@@ -5,10 +5,15 @@ param(
   [string]$OutputDirectory = (Join-Path $PSScriptRoot '../target/installer'),
   [ValidateSet('x86_64-pc-windows-msvc', 'x86_64-pc-windows-gnu', 'x86_64-pc-windows-gnullvm')]
   [string]$Target,
-  [string]$CertificateThumbprint
+  [string]$CertificateThumbprint,
+  [switch]$ApplicationOnly,
+  [string]$SignedApplication
 )
 
 $ErrorActionPreference = 'Stop'
+if ($SignedApplication -and ($ApplicationOnly -or $CertificateThumbprint)) {
+  throw 'Use the existing signed application only when building a separate installer.'
+}
 $rustDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $source = (Resolve-Path (Join-Path $rustDir '..')).Path
 $manifest = Join-Path $rustDir 'Cargo.toml'
@@ -25,15 +30,25 @@ $exe = Join-Path $build.FullName 'ClickWave.exe'
 $installer = Join-Path $output.FullName "ClickWave-$version-Windows-x64.exe"
 $pendingInstaller = Join-Path $build.FullName "Pending-$version-Windows-x64.exe"
 
-$buildArgs = @('build', '--locked', '--release', '--manifest-path', $manifest)
-$targetDir = $meta.target_directory
-if ($Target) {
-  $buildArgs += @('--target', $Target)
-  $targetDir = Join-Path $targetDir $Target
+if ($SignedApplication) {
+  $signed = (Resolve-Path -LiteralPath $SignedApplication).Path
+  $signature = Get-AuthenticodeSignature -LiteralPath $signed
+  $info = (Get-Item -LiteralPath $signed).VersionInfo
+  if ($signature.Status -ne 'Valid' -or $info.ProductName -ne 'ClickWave' -or $info.ProductVersion -ne $version) {
+    throw 'The signed ClickWave application has an invalid signature or does not match the release version.'
+  }
+  Copy-Item -LiteralPath $signed -Destination $exe -Force
+} else {
+  $buildArgs = @('build', '--locked', '--release', '--manifest-path', $manifest)
+  $targetDir = $meta.target_directory
+  if ($Target) {
+    $buildArgs += @('--target', $Target)
+    $targetDir = Join-Path $targetDir $Target
+  }
+  cargo @buildArgs
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  Copy-Item -LiteralPath (Join-Path $targetDir 'release/clickwave.exe') -Destination $exe -Force
 }
-cargo @buildArgs
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Copy-Item -LiteralPath (Join-Path $targetDir 'release/clickwave.exe') -Destination $exe -Force
 Copy-Item -LiteralPath (Resolve-Path $SdlDll).Path -Destination (Join-Path $build.FullName 'SDL2.dll') -Force
 Copy-Item -LiteralPath (Resolve-Path $SdlLicense).Path -Destination (Join-Path $build.FullName 'SDL-LICENSE.txt') -Force
 Copy-Item -LiteralPath $loader.FullName -Destination $build.FullName -Force
@@ -48,6 +63,12 @@ function Sign-ClickWaveFile([string]$File) {
 }
 
 Sign-ClickWaveFile $exe
+if ($ApplicationOnly) {
+  $application = Join-Path $output.FullName 'ClickWave.exe'
+  Copy-Item -LiteralPath $exe -Destination $application -Force
+  Get-Item -LiteralPath $application
+  return
+}
 & (Resolve-Path $Nsis).Path "/DROOT=$source" "/DBIN=$($build.FullName)" "/DOUTPUT=$pendingInstaller" "/DVERSION=$version" (Join-Path $PSScriptRoot 'windows.nsi')
 if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $pendingInstaller -PathType Leaf)) {
   throw 'The ClickWave installer build failed.'

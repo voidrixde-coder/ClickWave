@@ -37,17 +37,6 @@ The profiles trim and normalize the recordings, combine samples for device input
 | Laptop Keyboard (Synth) | Synthesized | MechKeys (MIT) | MIT |
 | Arcade Blips (Synth) | Synthesized | MechKeys (MIT) | MIT |
 | Typewriter (Synth) | Synthesized | MechKeys (MIT) | MIT |
-| Audio Pack 1 | Recording | wayclick_soundpacks (Community) | Community |
-| Rosenclick | Recording | wayclick_soundpacks (Community) | Community |
-| Tealios V2 | Recording | wayclick_soundpacks (Community) | GPL-3.0 |
-| Glorious Panda | Recording | wayclick_soundpacks (Community) | Community |
-| Minimal Tick | Recording | wayclick_soundpacks (Community) | Community |
-| SteelSeries Apex Pro V2 | Recording | wayclick_soundpacks (Community) | Community |
-| Sine Bumps | Recording | wayclick_soundpacks (Community) | Community |
-| Unicomp Classic | Recording | wayclick_soundpacks (Community) | Community |
-| Kailh Box White | Recording | wayclick_soundpacks (Community) | Community |
-| Zoom75 Real | Recording | Contributor-provided recording | Eigen |
-| Zoom75 Real 2 (clean) | Recording | Contributor-provided recording | Eigen |
 | Synth Thock | Synthesized | Synthesized with Python and NumPy | CC0 |
 | Synth Marmor | Synthesized | Synthesized with Python and NumPy | CC0 |
 | Synth Holzblock | Synthesized | Synthesized with Python and NumPy | CC0 |
@@ -66,15 +55,9 @@ The profiles trim and normalize the recordings, combine samples for device input
 | EG Oreo · Hell | Variant | DSP-Variante „Hell“ von EG Oreo | MIT |
 | EG Crystal Purple · Tief | Variant | DSP-Variante „Tief“ von EG Crystal Purple | MIT |
 | NK Cream · Knackig | Variant | DSP-Variante „Knackig“ von NK Cream | MIT |
-| Kailh Box White · Dumpf | Variant | DSP-Variante „Dumpf“ von Kailh Box White | Community |
-| Tealios V2 · Raum | Variant | DSP-Variante „Raum“ von Tealios V2 | GPL-3.0 |
-| SteelSeries Apex Pro V2 · Gedämpft | Variant | DSP-Variante „Gedämpft“ von SteelSeries Apex Pro V2 | Community |
-| Unicomp Classic · Hell | Variant | DSP-Variante „Hell“ von Unicomp Classic | Community |
 | MX Blue · Full Travel · Tief | Variant | DSP-Variante „Tief“ von MX Blue · Full Travel | MIT |
 | Turquoise (Full Travel) · Knackig | Variant | DSP-Variante „Knackig“ von Turquoise (Full Travel) | MIT |
 | pandas · Dumpf | Variant | DSP-Variante „Dumpf“ von pandas | MIT |
-| Zoom75 Real · Raum | Variant | DSP-Variante „Raum“ von Zoom75 Real | Eigen |
-| Zoom75 Real 2 (clean) · Gedämpft | Variant | DSP-Variante „Gedämpft“ von Zoom75 Real 2 (clean) | Eigen |
 | CherryMX Blue · PBT keycaps · Hell | Variant | DSP-Variante „Hell“ von CherryMX Blue · PBT keycaps | MIT |
 | CherryMX Brown · ABS keycaps · Tief | Variant | DSP-Variante „Tief“ von CherryMX Brown · ABS keycaps | MIT |
 | CherryMX Red · PBT keycaps · Knackig | Variant | DSP-Variante „Knackig“ von CherryMX Red · PBT keycaps | MIT |
@@ -82,11 +65,6 @@ The profiles trim and normalize the recordings, combine samples for device input
 | Full Creamy Goodness · Raum | Variant | DSP-Variante „Raum“ von Full Creamy Goodness | MIT |
 | MX Black · Full Travel · Gedämpft | Variant | DSP-Variante „Gedämpft“ von MX Black · Full Travel | MIT |
 | MX Brown · Full Travel · Hell | Variant | DSP-Variante „Hell“ von MX Brown · Full Travel | MIT |
-| Rosenclick · Tief | Variant | DSP-Variante „Tief“ von Rosenclick | Community |
-| Glorious Panda · Knackig | Variant | DSP-Variante „Knackig“ von Glorious Panda | Community |
-| Sine Bumps · Dumpf | Variant | DSP-Variante „Dumpf“ von Sine Bumps | Community |
-| Minimal Tick · Raum | Variant | DSP-Variante „Raum“ von Minimal Tick | Community |
-| Audio Pack 1 · Gedämpft | Variant | DSP-Variante „Gedämpft“ von Audio Pack 1 | Community |
 | CherryMX Blue · ABS keycaps · Gedämpft | Variant | DSP-Variante „Gedämpft“ von CherryMX Blue · ABS keycaps | MIT |
 | CherryMX Brown · PBT keycaps · Hell | Variant | DSP-Variante „Hell“ von CherryMX Brown · PBT keycaps | MIT |
 | CherryMX Red · ABS keycaps · Tief | Variant | DSP-Variante „Tief“ von CherryMX Red · ABS keycaps | MIT |
@@ -94,6 +72,28 @@ The profiles trim and normalize the recordings, combine samples for device input
 | Topre Purple Hybrid · PBT keycaps · Dumpf | Variant | DSP-Variante „Dumpf“ von Topre Purple Hybrid · PBT keycaps | MIT |
 | EG Oreo · Raum | Variant | DSP-Variante „Raum“ von EG Oreo | MIT |
 | EG Crystal Purple · Gedämpft | Variant | DSP-Variante „Gedämpft“ von EG Crystal Purple | MIT |
+| Studio Maple | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Birch | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Paper | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Linen | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Graphite | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Quartz | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Coral | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Copper | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Fog | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Drift | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Spruce | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Chalk | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Ceramic | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Rivet | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Amber | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Static | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Haze | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Rubber | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Brass | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Slate | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Springs | Synthesized | ClickWave original | CC0-1.0 |
+| Studio Ink | Synthesized | ClickWave original | CC0-1.0 |
 | Office 01 · Direct | Variant | [unicaegames](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes) | CC0-1.0 |
 | Tactile 02 · Carbon | Variant | [StavSounds via Clatterbox](https://freesound.org/people/StavSounds/) | CC0-1.0 |
 | Desk 03 · Low Profile | Variant | [j1987](https://freesound.org/people/j1987/sounds/79388/) | CC0-1.0 |

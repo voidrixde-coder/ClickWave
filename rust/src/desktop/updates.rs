@@ -47,13 +47,28 @@ struct Pending {
 }
 
 pub struct Updates {
-    root: PathBuf,
     state: Arc<Mutex<Value>>,
+    github: Option<GitHubUpdates>,
+}
+
+struct GitHubUpdates {
+    root: PathBuf,
     automatic: Arc<AtomicBool>,
     request: mpsc::SyncSender<bool>,
 }
 
 impl Updates {
+    pub fn store() -> Self {
+        Self {
+            state: Arc::new(Mutex::new(json!({ "phase": "store", "current": VERSION }))),
+            github: None,
+        }
+    }
+
+    pub fn is_store(&self) -> bool {
+        self.github.is_none()
+    }
+
     pub fn new(root: PathBuf, automatic: bool, proxy: EventLoopProxy<AppEvent>) -> Result<Self> {
         let state = Arc::new(Mutex::new(json!({ "phase": "idle", "current": VERSION })));
         let auto = Arc::new(AtomicBool::new(automatic));
@@ -84,10 +99,12 @@ impl Updates {
             }
         })?;
         Ok(Self {
-            root,
             state,
-            automatic: auto,
-            request,
+            github: Some(GitHubUpdates {
+                root,
+                automatic: auto,
+                request,
+            }),
         })
     }
 
@@ -96,20 +113,24 @@ impl Updates {
     }
 
     pub fn automatic(&self, value: bool) {
-        if value && !self.automatic.swap(value, Ordering::Relaxed) {
+        let Some(github) = &self.github else { return };
+        if value && !github.automatic.swap(value, Ordering::Relaxed) {
             self.check(false);
         } else if !value {
-            self.automatic.store(false, Ordering::Relaxed);
+            github.automatic.store(false, Ordering::Relaxed);
         }
     }
 
     pub fn check(&self, manual: bool) {
-        let _ = self.request.try_send(manual);
+        if let Some(github) = &self.github {
+            let _ = github.request.try_send(manual);
+        }
     }
 
     pub fn install(&self) -> Result<()> {
-        let update = pending(&self.root)?;
-        Command::new(self.root.join(installer_name(&update.version)))
+        let github = self.github.as_ref().context("Updates are managed by Microsoft Store")?;
+        let update = pending(&github.root)?;
+        Command::new(github.root.join(installer_name(&update.version)))
             .arg("/S")
             .arg("/RESTART")
             .arg(format!("/WAITPID={}", std::process::id()))

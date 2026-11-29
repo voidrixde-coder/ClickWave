@@ -6,10 +6,10 @@ const VISIBLE = new Set(['available', 'downloading', 'ready', 'installing']);
 const glyphs = { checking: 'reset', available: 'download', downloading: 'download', ready: 'check',
   installing: 'reset', error: 'reset' };
 
-export function createUpdateSurface(desktop) {
+export function createUpdateSurface(desktop, { store = false, current } = {}) {
   const rail = $('#update-rail');
   const panel = h('div', { class: 'update-panel-content' });
-  let state = { phase: desktop ? 'idle' : 'unsupported' }, received = false;
+  let state = { phase: store ? 'store' : desktop ? 'idle' : 'unsupported', current }, received = false;
   const run = (action) => () => Promise.resolve().then(action).catch(() => {
     state = { ...state, phase: 'error', manual: true };
     render();
@@ -47,10 +47,12 @@ export function createUpdateSurface(desktop) {
     panel.replaceChildren(h('div', { class: 'update-inline', 'data-phase': state.phase }, details(false)));
   }
 
-  desktop?.onUpdate((next) => { received = true; if (next) { state = next; render(); } });
-  desktop?.updateStatus().then((next) => { if (next && !received) { state = next; render(); } }).catch(() => {});
+  if (!store) {
+    desktop?.onUpdate((next) => { received = true; if (next) { state = next; render(); } });
+    desktop?.updateStatus().then((next) => { if (next && !received) { state = next; render(); } }).catch(() => {});
+  }
   on('lang', render);
   on('updates-preference', render);
   render();
-  return { panel, check };
+  return { panel, check, store };
 }

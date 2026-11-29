@@ -110,7 +110,10 @@ struct Desktop {
 }
 
 pub fn run() -> Result<()> {
-    native::app_model();
+    let packaged = native::has_package_identity();
+    if !packaged {
+        native::app_model();
+    }
     let profile = Profile::discover()?;
     let library = Library::discover(&profile)?;
     if std::env::args().any(|arg| arg == "--check-library") {
@@ -147,11 +150,15 @@ pub fn run() -> Result<()> {
             }
         },
     )?;
-    let updates = updates::Updates::new(
-        profile.root.join("updates-rust"),
-        settings.approved() && settings.setup_complete && settings.auto_updates,
-        proxy.clone(),
-    )?;
+    let updates = if packaged {
+        updates::Updates::store()
+    } else {
+        updates::Updates::new(
+            profile.root.join("updates-rust"),
+            settings.approved() && settings.setup_complete && settings.auto_updates,
+            proxy.clone(),
+        )?
+    };
 
     let menu = Menu::new();
     let german = settings.lang.as_deref() != Some("en");
@@ -340,7 +347,7 @@ impl Desktop {
         let window = WindowBuilder::new()
             .with_title("ClickWave")
             .with_inner_size(LogicalSize::new(1100, 760))
-            .with_min_inner_size(LogicalSize::new(760, 560))
+            .with_min_inner_size(LogicalSize::new(360, 510))
             .with_visible(false)
             .with_window_icon(Some(Icon::from_rgba(logo(64)?, 64, 64)?))
             .build(target)?;
@@ -437,6 +444,7 @@ impl Desktop {
                     "setupLanguage": std::env::args().find_map(|arg| arg.strip_prefix("--setup-lang=").map(str::to_owned)).filter(|lang| matches!(lang.as_str(), "en" | "de")),
                     "privacyVersion": PRIVACY_VERSION, "termsVersion": TERMS_VERSION, "platform": "win32",
                     "arch": "x64", "electron": null, "runtime": "Rust", "version": VERSION, "reopened": self.reopened,
+                    "storeManaged": self.updates.is_store(),
                     "inputCount": snapshot.count, "playedCount": snapshot.played,
                     "userData": self.profile.root, "packsDir": self.library.user, "enabled": self.settings.enabled,
                 }))
@@ -444,7 +452,7 @@ impl Desktop {
             "settings:get" => Ok(serde_json::to_value(&self.settings)?),
             "settings:set" => {
                 let next: Settings = serde_json::from_value(request.arg(0)?.clone())?;
-                if next.autostart != self.settings.autostart {
+                if !self.updates.is_store() && next.autostart != self.settings.autostart {
                     native::autostart(next.autostart)?;
                 }
                 self.settings = next;

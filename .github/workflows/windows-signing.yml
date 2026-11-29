@@ -1,0 +1,169 @@
+name: Windows build and SignPath signing
+
+on:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Request a SignPath Foundation signature
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 95
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+
+    steps:
+      - name: Validate the signing request's origin
+        if: inputs.sign
+        env:
+          SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+        run: |
+          if ($env:GITHUB_REPOSITORY -cne 'voidrixde-coder/ClickWave' -or $env:GITHUB_REF -cne 'refs/heads/main') {
+            throw 'Request signing from ClickWave main.'
+          }
+          if (!$env:SIGNPATH_ORGANIZATION_ID -or !$env:SIGNPATH_PROJECT_SLUG -or !$env:SIGNPATH_TOKEN) {
+            throw 'Complete SignPath onboarding and configure the GitHub variables and secret.'
+          }
+
+      - name: Check out the workflow commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Test the renderer and pack library
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          python tools/check_release_assets.py
+
+      - name: Prepare the locked Windows build
+        id: prepare
+        run: |
+          $ErrorActionPreference = 'Stop'
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $metadata = cargo metadata --locked --no-deps --format-version 1 --manifest-path rust/Cargo.toml | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = ($metadata.packages | Where-Object name -eq ClickWave).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid ClickWave release version.' }
+
+          $nsisCommand = Get-Command makensis.exe -ErrorAction SilentlyContinue
+          $nsis = if ($nsisCommand) { $nsisCommand.Source } else { Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe' }
+          if (!(Test-Path -LiteralPath $nsis -PathType Leaf)) { throw 'NSIS is unavailable on the runner.' }
+          $zip = Join-Path $env:RUNNER_TEMP 'SDL2-2.32.8-win32-x64.zip'
+          $sdl = Join-Path $env:RUNNER_TEMP 'clickwave-sdl'
+          Invoke-WebRequest -Uri 'https://github.com/libsdl-org/SDL/releases/download/release-2.32.8/SDL2-2.32.8-win32-x64.zip' -OutFile $zip
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          if ($hash -cne '43BB0277BE34354DE8D8FC8AA154B87121ACDD0923BA48703070FDB5D71F3238') {
+            throw 'Unexpected SDL release checksum.'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $sdl
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "CLICKWAVE_NSIS=$nsis" >> $env:GITHUB_ENV
+          "CLICKWAVE_SDL=$sdl" >> $env:GITHUB_ENV
+
+      - name: Verify the full unsigned build
+        if: '!inputs.sign'
+        run: |
+          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL LICENSE.txt) -OutputDirectory build/unsigned-check
+
+      - name: Build the desktop executable from the public checkout
+        if: inputs.sign
+        run: |
+          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL LICENSE.txt) -ApplicationOnly -OutputDirectory build/application-unsigned
+
+      - name: Prepare the application artifact for SignPath
+        if: inputs.sign
+        id: application
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signpath-input-application
+          path: build/application-unsigned/ClickWave.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Request the application signature
+        if: inputs.sign
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: desktop-exe
+          github-artifact-id: ${{ steps.application.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 2100
+          parameters: |
+            version: ${{ toJSON(steps.prepare.outputs.version) }}
+          output-artifact-directory: build/application-signed
+
+      - name: Package the verified, signed application
+        if: inputs.sign
+        env:
+          RELEASE_VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = 'build/application-signed/ClickWave.exe'
+          ./rust/installer/verify-signature.ps1 -File $exe -Version $env:RELEASE_VERSION
+          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL LICENSE.txt) -SignedApplication $exe -OutputDirectory build/installer-unsigned
+
+      - name: Prepare the installer artifact for SignPath
+        if: inputs.sign
+        id: installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signpath-input-installer
+          path: build/installer-unsigned/ClickWave-${{ steps.prepare.outputs.version }}-Windows-x64.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Request the installer signature
+        if: inputs.sign
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: windows-installer
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 2100
+          parameters: |
+            version: ${{ toJSON(steps.prepare.outputs.version) }}
+          output-artifact-directory: build/windows-signed
+
+      - name: Verify the signed installer and record its checksum
+        if: inputs.sign
+        env:
+          RELEASE_VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "ClickWave-$env:RELEASE_VERSION-Windows-x64.exe"
+          $path = Join-Path 'build/windows-signed' $name
+          ./rust/installer/verify-signature.ps1 -File $path -Version $env:RELEASE_VERSION
+          $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -Encoding ascii -LiteralPath 'build/windows-signed/SHA256SUMS'
+
+      - name: Upload the verified installer for review
+        if: inputs.sign
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: clickwave-windows-signed
+          path: |
+            build/windows-signed/ClickWave-${{ steps.prepare.outputs.version }}-Windows-x64.exe
+            build/windows-signed/SHA256SUMS
+          if-no-files-found: error

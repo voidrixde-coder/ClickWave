@@ -54,9 +54,55 @@ export function toggle({ label, checked = false, onChange, plain = false }) {
   return h('label', { class: 'switch' }, input, h('span', { class: 'track' }), !plain && h('b', {}, label));
 }
 export function segmented(items, current, onPick, { label = '' } = {}) {
-  return h('div', { class: 'seg', role: 'tablist', 'aria-label': label },
-    items.map(({ id, text, ic, badge }) => h('button', { role: 'tab', 'data-id': id, 'aria-selected': String(id === current),
-      'aria-label': badge == null ? null : text, onclick: () => onPick(id) },
-    ic && icon(ic), text, badge != null && h('i', { 'aria-hidden': 'true' }, badge))));
+  const tabs = items.map(({ id, text, ic, badge }) =>
+    h('button', { type: 'button', role: 'tab', 'data-id': id, 'aria-selected': String(id === current),
+      tabindex: id === current ? 0 : -1, 'aria-label': badge == null ? null : text,
+      onclick: () => onPick(id) },
+    ic && icon(ic), text, badge != null && h('i', { 'aria-hidden': 'true' }, badge)));
+  return h('div', {
+    class: 'seg', role: 'tablist', 'aria-label': label,
+    onkeydown(event) {
+      const index = tabs.indexOf(event.target);
+      if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+      let next;
+      switch (event.key) {
+        case 'Home': next = 0; break;
+        case 'End': next = tabs.length - 1; break;
+        case 'ArrowLeft': next = (index - 1 + tabs.length) % tabs.length; break;
+        case 'ArrowRight': next = (index + 1) % tabs.length; break;
+        default: return;
+      }
+      event.preventDefault();
+      const group = event.currentTarget;
+      const wrapper = group.parentElement;
+      const scope = group.closest('dialog, .page');
+      tabs[next].focus();
+      tabs[next].click();
+      if (!tabs[next].isConnected) {
+        const replacement = wrapper?.isConnected ? wrapper.querySelector('[role="tablist"]') :
+          [...(scope?.querySelectorAll('[role="tablist"]') || [])].find((el) => el.getAttribute('aria-label') === label);
+        replacement?.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+      }
+    },
+  }, tabs);
 }
+export function confirmAction({ title, message, cancel, action, glyph = 'trash' }) {
+  return new Promise((resolve) => {
+    const heading = h('h2', { id: 'confirm-heading' }, title);
+    const description = h('p', { class: 'muted', id: 'confirm-description' }, message);
+    const accept = h('button', { type: 'submit', class: 'btn danger', value: 'confirmed' }, action);
+    const decline = h('button', { type: 'submit', class: 'btn', value: 'cancel', autofocus: true }, cancel);
+    const dialog = h('dialog', {
+      class: 'confirm-dialog', 'aria-labelledby': heading.id, 'aria-describedby': description.id,
+    }, h('div', { class: 'confirm-heading' }, icon(glyph), heading), description,
+    h('form', { method: 'dialog', class: 'confirm-actions' }, decline, accept));
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'confirmed');
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
 export const fmtPct = (v) => Math.round(v * 100) + ' %';

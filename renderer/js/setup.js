@@ -149,19 +149,22 @@ export function createSetup({ privacyVersion, termsVersion, refreshInput }) {
         class: 'setup-button setup-primary',
         disabled: busy || (!review && pendingConsent(currentStep) && !accepted[currentStep]),
       });
+    const steps = !review && h('ol', {
+      class: 'setup-steps', 'aria-label': t('setup.step', { current: step + 1, total: STEPS.length }),
+    }, STEPS.map((id, i) => h('li', { class: i < step ? 'done' : '', 'aria-current': i === step ? 'step' : null },
+      h('span', {}, i < step ? icon('check') : String(i + 1)), t('setup.' + id))));
     modal.replaceChildren(
       h('div', { class: 'setup-shell' },
         h('aside', { class: 'setup-brand' },
-          h('div', { class: 'setup-wordmark' }, 'ClickWave'),
-          h('img', { src: '../assets/icon.png', width: 184, height: 184, alt: '' }),
+          h('div', { class: 'setup-brand-title' },
+            h('img', { src: '../assets/icon.png', width: 64, height: 64, alt: '' }),
+            h('div', { class: 'setup-wordmark' }, 'ClickWave')),
+          steps,
           waveSvg(WAVE, 'setup-wave')),
         h('section', { class: 'setup-body' },
           h('header', { class: 'setup-header' },
             h('span', {}, t(review ? 'setup.' + review : 'setup.title')),
             !required && button(icon('x'), close, { class: 'setup-button setup-dismiss', 'aria-label': t('setup.close') })),
-          !review && h('ol', { class: 'setup-steps', 'aria-label': t('setup.step', { current: step + 1, total: STEPS.length }) },
-            STEPS.map((id, i) => h('li', { class: i < step ? 'done' : '', 'aria-current': i === step ? 'step' : null },
-              h('span', {}, i < step ? icon('check') : String(i + 1)), t('setup.' + id)))),
           h('div', { class: 'setup-content' }, pane(), error && h('p', { class: 'setup-error', role: 'alert' }, error)),
           h('footer', { class: 'setup-footer' },
             !review && step > 0 && button(t('setup.back'), () => { step--; error = null; render(); }, { disabled: busy }),

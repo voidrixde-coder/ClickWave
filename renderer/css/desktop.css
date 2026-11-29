@@ -4,49 +4,6 @@
   font-weight: 200 800;
   font-display: swap;
 }
-:root {
-  --neutral: #eceef4; --card: #fff; --raised: #e9ecf4; --edge: #d4d9e6;
-  --ink: #171c2e; --subtle: #535d73; --depth: #a0aac0;
-  --studio-shell: color-mix(in oklab, var(--surface-base) 83%, var(--bg-base));
-  --studio-edge: color-mix(in oklab, var(--line), var(--palette) 9%);
-  --studio-glow: color-mix(in oklab, var(--palette) 16%, transparent);
-  --studio-card: color-mix(in oklab, var(--surface) 94%, var(--palette));
-}
-:root[data-mode="dark"] {
-  --neutral: #0c0f18; --card: #171c2a; --raised: #21273a; --edge: #2e374d;
-  --ink: #f4f6ff; --subtle: #aab5cd; --depth: #080c15;
-}
-:root[data-palette="preset"] { --tint: 7%; }
-body { font-family: Manrope, system-ui, sans-serif; font-weight: 520; }
-.app { grid-template-columns: 179px minmax(0, 1fr); }
-.side {
-  align-items: stretch; gap: 26px; padding: 22px 13px 14px;
-  background: linear-gradient(160deg, var(--studio-glow), transparent 210px), var(--studio-shell);
-  border-color: var(--studio-edge);
-}
-.brand {
-  min-height: 40px; padding: 0 5px; color: var(--text); text-decoration: none;
-  font-size: 18px; font-weight: 800; letter-spacing: -.05em;
-}
-.brand .mark { width: 35px; height: 35px; }
-.side-nav { gap: 18px; }
-.nav-heading { margin: 0 9px 7px; color: var(--mute); font-size: 11px; font-weight: 750; }
-.nav-group ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
-.side-nav a {
-  justify-content: flex-start; padding: 8px 9px; min-height: 41px; gap: 9px;
-  font-size: 12px; font-weight: 700; border: 1px solid transparent;
-}
-.side-nav a span, .brand b { display: revert; }
-.side-nav a[aria-current="page"] {
-  color: var(--text); background: color-mix(in oklab, var(--palette) 19%, var(--studio-card));
-  border-color: color-mix(in oklab, var(--palette) 30%, var(--line)); box-shadow: none;
-}
-.side-nav a[aria-current="page"]::before { content: none; }
-.side-foot { flex-direction: row; gap: 5px; padding: 12px 0 0; }
-.side-foot .btn { justify-content: flex-start; min-width: 0; padding: 0 8px; color: var(--mute); font-size: 11px; }
-.side-foot .utility-mode { flex: 1; }
-.side-foot .ic { width: 15px; height: 15px; }
-
 .page { max-width: 1390px; padding: clamp(20px, 3vw, 39px) clamp(19px, 3vw, 42px) 44px; gap: 22px; }
 .page > .page-head:first-child { padding: 0; }
 .page-head h1 { font-size: clamp(29px, 3.7vw, 48px); font-weight: 800; letter-spacing: -.065em; }
@@ -208,22 +165,13 @@ body { font-family: Manrope, system-ui, sans-serif; font-weight: 520; }
 .setup-shell button { font-family: inherit; }
 
 @media (max-width: 940px) {
-  .app { grid-template-columns: 156px minmax(0, 1fr); }
-  .side { padding-inline: 9px; }
   .home-workspace { grid-template-columns: minmax(0, 1fr) minmax(231px, .8fr); gap: 10px; }
   #page-home .panel.live, #page-home .profiles { padding: 10px; }
   #page-home .device-box { min-height: 290px; }
   #page-home .three-device { --device-frame: clamp(240px, 32vw, 345px); }
 }
 @media (max-width: 800px) {
-  .app { grid-template-columns: 62px minmax(0, 1fr); }
-  .side { align-items: center; padding-inline: 7px; }
   .brand { padding: 0; }
-  .side-nav a { justify-content: center; padding: 8px 9px; }
-  .nav-heading, .side-nav a span, .brand b, .side-foot .utility-mode span, .side-foot .utility-lang .ic { display: none; }
-  .side-foot { flex-direction: column; }
-  .side-foot .btn { justify-content: center; }
-  .side-foot .utility-mode { flex: none; }
 }
 @media (max-width: 650px) {
   .home-workspace { grid-template-columns: 1fr; }
@@ -232,12 +180,7 @@ body { font-family: Manrope, system-ui, sans-serif; font-weight: 520; }
   .lib-tools > input { margin-inline-start: 0; }
 }
 @media (max-width: 560px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
-  .side { gap: 5px; padding: 5px; }
-  .side-nav { flex-direction: row; justify-content: space-between; gap: 0; }
   .nav-group ul { display: flex; gap: 1px; }
-  .side-nav a { padding-inline: 6px; }
-  .side-foot { flex-direction: row; border: 0; padding: 0; }
   .page { padding: 16px 12px 30px; gap: 15px; }
   #page-home .srows { grid-template-columns: minmax(0, 1fr); }
 }

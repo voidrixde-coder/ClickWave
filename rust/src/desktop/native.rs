@@ -14,9 +14,11 @@ use std::{
 use tao::event_loop::EventLoopProxy;
 use windows_sys::Win32::{
     Foundation::{
-        CloseHandle, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, HANDLE,
+        CloseHandle, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
+        GetLastError, HANDLE,
         WAIT_OBJECT_0,
     },
+    Storage::Packaging::Appx::GetCurrentPackageFullName,
     System::{
         Registry::{
             HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ, RegCloseKey, RegDeleteValueW, RegOpenKeyExW,
@@ -29,6 +31,13 @@ use windows_sys::Win32::{
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
+}
+
+pub fn has_package_identity() -> bool {
+    let mut length = 0;
+    unsafe {
+        GetCurrentPackageFullName(&mut length, null_mut()) == ERROR_INSUFFICIENT_BUFFER
+    }
 }
 
 pub fn app_model() {

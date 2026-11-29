@@ -1,4 +1,4 @@
-import { h, icon, waveSvg, segmented, toast } from '../widgets.js';
+import { h, icon, waveSvg, segmented, toast, confirmAction } from '../widgets.js';
 import { getLang, t } from '../i18n.js';
 import { S, ui, K, DEVICE_KINDS, backend, desktop, selectPack, refreshPacks, doImport, waveOf, save, on,
   forgetPack, getDecoded, engine } from '../core.js';
@@ -10,7 +10,16 @@ export function createLibrary() {
   const el = h('section', { class: 'page', id: 'page-library', 'aria-labelledby': 'h-lib' });
   const title = h('h1', { id: 'h-lib' }), subtitle = h('p', { class: 'home-subtitle' });
   const tabs = h('div', { class: 'library-device-tabs' }), collections = h('div', { class: 'chips', role: 'group' });
-  const grid = h('div', { class: 'grid' }), empty = h('p', { class: 'empty' });
+  const grid = h('div', { class: 'grid' });
+  const emptyText = h('p');
+  const reset = h('button', { type: 'button', class: 'btn', onclick: resetFilters });
+  const empty = h('div', { class: 'empty' }, icon('search'), emptyText, reset);
+  const views = h('div', { class: 'library-views', role: 'group' });
+  for (const layout of ['grid', 'list']) {
+    views.append(h('button', { type: 'button', class: 'icon-btn', 'data-layout': layout,
+      onclick: () => setLayout(layout) }, icon(layout)));
+  }
+  setLayout(ui.libLayout);
   const count = h('span', { class: 'library-count', role: 'status' });
   const dropdown = (onchange) => h('select', { onchange });
   let category = 'all', query = '', tone = 'all', sort = 'featured', limit = PAGE_SIZE, previewToken = 0;
@@ -30,17 +39,42 @@ export function createLibrary() {
     h('div', { class: 'library-tools' }, tabs,
       h('div', { class: 'library-search' }, icon('search'), search), collections,
       h('div', { class: 'library-filters' }, filter, sorting)),
-    h('div', { class: 'library-results' }, count), grid, empty, h('div', { class: 'library-more' }, more));
+    h('div', { class: 'library-results' }, count, views), grid, empty, h('div', { class: 'library-more' }, more));
 
   const tab = () => ui.libTab || 'keyboard';
   const originLabel = { real: 'origin.real', variant: 'origin.variant', synth: 'origin.synth', import: 'origin.import' };
 
   function resetPage() { limit = PAGE_SIZE; renderGrid(); }
 
+  function setLayout(layout) {
+    ui.libLayout = layout === 'list' ? 'list' : 'grid';
+    grid.dataset.layout = ui.libLayout;
+    for (const button of views.children) {
+      button.setAttribute('aria-pressed', String(button.dataset.layout === ui.libLayout));
+    }
+  }
+
+  function resetFilters() {
+    category = 'all';
+    query = '';
+    tone = 'all';
+    sort = 'featured';
+    search.value = '';
+    limit = PAGE_SIZE;
+    render();
+    search.focus();
+  }
+
   function renderChrome() {
     title.textContent = t('nav.library');
     subtitle.textContent = t('lib.intro');
     search.placeholder = t('lib.searchPh');
+    views.setAttribute('aria-label', t('lib.view'));
+    for (const button of views.children) {
+      button.title = t('lib.' + button.dataset.layout);
+      button.setAttribute('aria-label', button.title);
+    }
+    reset.textContent = t('lib.reset');
     search.setAttribute('aria-label', t('common.search'));
     imp.forEach((b, i) => { b.replaceChildren(icon(i ? 'folder' : 'zip'), t(b.dataset.key)); b.title = desktop ? '' : t('common.desktopOnly'); });
     tabs.replaceChildren(segmented(DEVICE_KINDS.map((id) => ({ id, text: t('nav.' + id), ic: id, badge: ui.packs[id].length })), tab(), (id) => {
@@ -104,7 +138,11 @@ export function createLibrary() {
     const del = p.user && h('button', {
       class: 'mini', title: t('common.delete'), 'aria-label': t('common.delete'),
       onclick: async () => {
-        if (!confirm(t('lib.deleteConfirm', { name: p.name }))) return;
+        const confirmed = await confirmAction({
+          title: t('common.delete'), message: t('lib.deleteConfirm', { name: p.name }),
+          cancel: t('common.cancel'), action: t('common.delete'),
+        });
+        if (!confirmed) return;
         try { await backend.deletePack(kind, p.id); forgetPack(kind, p.id); await refreshPacks(); toast(t('toast.deleted')); }
         catch (error) { toast(error.message, 'bad'); }
       },
@@ -133,14 +171,21 @@ export function createLibrary() {
     });
     if (sort === 'az') list.sort((a, b) => a.name.localeCompare(b.name, getLang(), { numeric: true }));
     if (sort === 'recent') list = list.reverse();
-    const active = document.activeElement.closest('.pack[data-pack-id]');
+    const focused = document.activeElement;
+    const active = focused.closest('.pack[data-pack-id]');
     empty.hidden = list.length > 0;
-    empty.textContent = t('lib.empty');
+    emptyText.textContent = t('lib.empty');
+    reset.hidden = category === 'all' && !needle && tone === 'all' && sort === 'featured';
     count.textContent = t('lib.results', { shown: Math.min(limit, list.length), total: list.length });
     more.hidden = list.length <= limit;
     more.replaceChildren(icon('next'), t('lib.showMore'));
     grid.replaceChildren(...list.slice(0, limit).map((p) => renderCard(kind, p)));
-    if (active) grid.querySelector('[data-pack-id="' + CSS.escape(active.dataset.packId) + '"] .pick')?.focus({ preventScroll: true });
+    if (active) {
+      const card = grid.querySelector('[data-pack-id="' + CSS.escape(active.dataset.packId) + '"]');
+      const action = focused.matches('.corner button') ? [...active.querySelectorAll('.corner button')].indexOf(focused) : -1;
+      const next = action >= 0 ? card?.querySelectorAll('.corner button')[action] : card?.querySelector('.pick');
+      (next || search).focus({ preventScroll: true });
+    }
   }
 
   let renderedKind;

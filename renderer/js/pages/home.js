@@ -7,7 +7,7 @@ import { pickSound } from '../picker.js';
 
 let sliding = false, slideT = null;
 
-export function createHome({ master }) {
+export function createHome() {
   const el = h('section', { class: 'page', id: 'page-home', 'aria-labelledby': 'h-home' });
   const kv = keyboardView(), mv = mouseView(), pv = controllerView();
   let lastKind, lastKey, shownDevice = 'keyboard', pulseTimer;
@@ -18,7 +18,7 @@ export function createHome({ master }) {
   const sub = h('p', { class: 'home-subtitle' });
   const testLink = h('a', { class: 'btn home-test-link', href: '#controllers/keyboard' });
   const head = h('header', { class: 'page-head' }, h('div', {}, title, sub),
-    h('div', { class: 'head-actions' }, pill, testLink, master));
+    h('div', { class: 'head-actions' }, pill, testLink));
   const liveTitle = h('h2', { class: 'live-title', id: 'home-live-title' });
   const deviceTabs = h('div', { class: 'live-tabs' });
   const liveTop = h('div', { class: 'live-top' }, liveTitle, deviceTabs);
@@ -42,9 +42,9 @@ export function createHome({ master }) {
   const live = h('section', { class: 'panel live', 'aria-labelledby': liveTitle.id }, liveTop,
     h('div', { class: 'live-body' }, Object.values(boxes)), liveFoot);
   const profiles = h('h2', { class: 'profiles-title', id: 'home-profiles-title' });
+  const profileHeader = h('header', { class: 'profiles-heading' }, icon('sound-bank'), profiles);
   el.append(head, h('div', { class: 'home-workspace' }, live,
-    h('section', { class: 'profiles', 'aria-labelledby': profiles.id }, profiles, rows)));
-  master.classList.add('master-control');
+    h('section', { class: 'profiles', 'aria-labelledby': profiles.id }, profileHeader, rows)));
 
   // ---------------------------------------------------------------- Zeilen
   const wave = (kind, p) => h('div', { class: 'thumb' }, waveSvg(p ? waveOf(kind, p) : null));
@@ -102,13 +102,20 @@ export function createHome({ master }) {
     padInfo.classList.toggle('connected', !!activePad());
     padInfo.title = activePad()?.name || '';
   }
+  let lastFrame = 0;
+  let numberFormat;
   function renderLast() {
     last.textContent = lastKind ? sampleLabel(lastKind, lastKey) : t('home.emptyInput');
-    count.textContent = ui.counter === 1 ? t('home.counter.one') : t('home.counter', { n: ui.counter });
+    count.textContent = ui.counter === 1 ? t('home.counter.one') : t('home.counter', { n: numberFormat.format(ui.counter) });
   }
   function note(kind, key) {
-    lastKind = kind; lastKey = key; renderLast();
+    lastKind = kind;
+    lastKey = key;
     if (el.hidden) return;
+    if (!lastFrame) lastFrame = requestAnimationFrame(() => {
+      lastFrame = 0;
+      if (!el.hidden) renderLast();
+    });
     el.dataset.input = kind;
     clearTimeout(pulseTimer);
     pulseTimer = setTimeout(() => { delete el.dataset.input; }, 210);
@@ -121,14 +128,6 @@ export function createHome({ master }) {
     };
     const tabs = segmented(DEVICE_KINDS.map((id) => ({ id, text: t('nav.' + id), ic: id })), shownDevice, choose,
       { label: t('home.workbench') });
-    tabs.addEventListener('keydown', (event) => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-      event.preventDefault();
-      const i = DEVICE_KINDS.indexOf(shownDevice), n = DEVICE_KINDS.length;
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? n - 1
-        : (i + (event.key === 'ArrowRight' ? 1 : n - 1)) % n;
-      choose(DEVICE_KINDS[next]);
-    });
     for (const button of tabs.children) {
       const id = button.dataset.id, panel = boxes[id];
       button.id = 'home-tab-' + id;
@@ -150,7 +149,9 @@ export function createHome({ master }) {
     liveTitle.textContent = t('home.workbench');
     profiles.textContent = t('home.profiles');
     renderDeviceTabs();
-    layoutTag.textContent = document.documentElement.lang === 'de' ? 'ISO-DE' : 'US-ANSI';
+    const lang = document.documentElement.lang;
+    numberFormat = new Intl.NumberFormat(lang);
+    layoutTag.textContent = lang === 'de' ? 'ISO-DE' : 'US-ANSI';
     renderKeyboard(); mv.labels(); renderPad(); renderLast();
     renderStatus(); renderRows();
   }

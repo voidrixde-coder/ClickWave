@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import { PAD_KEYS } from './controller.js';
+import { buildController } from './three-controller.js';
 
 const templates = new Map();
 let decoder, loadsInFlight = 0;
@@ -9,110 +10,7 @@ const UP = new THREE.Vector3(0, -1, 0);
 const FRONT = new THREE.Vector3(0, 0, -1);
 const D_PAD = [['dpadUp', 0, 1], ['dpadRight', 1, 0], ['dpadDown', 0, -1], ['dpadLeft', -1, 0]];
 
-// Centers and press regions on the supplied Switch Pro mesh after normalization.
-const SWITCH_BUTTONS = {
-  north: [1.429, 1.125, .926, .25], east: [1.856, .754, .926, .25],
-  south: [1.429, .383, .926, .25], west: [1.001, .754, .926, .25],
-  dpadUp: [-.832, .247, .885, .185], dpadDown: [-.832, -.259, .891, .185],
-  dpadLeft: [-1.103, .011, .890, .185], dpadRight: [-.574, .011, .889, .185],
-  back: [-.664, 1.159, .826, .145], start: [.675, 1.159, .826, .145],
-  guide: [.394, .754, .826, .145],
-  leftShoulder: [-1.64, 1.81, .29, .42], rightShoulder: [1.64, 1.81, .29, .42],
-  leftTrigger: [-1.65, 1.65, -.26, .44], rightTrigger: [1.65, 1.65, -.26, .44],
-  leftStick: [-1.496, .754, 1.095, .34], rightStick: [.720, 0, 1.095, .34],
-};
-const SWITCH_LEGENDS = {
-  north: 'X', east: 'A', south: 'B', west: 'Y', back: '−', start: '+', guide: '⌂',
-};
-const switchLegendTextures = new Map();
-const XBOX_BUMPERS = { leftShoulder: [-1.45, 1.68, -.04, .42], rightShoulder: [1.45, 1.68, -.04, .42] };
-
-function paintedMaterial(material, finish, paint) {
-  const nintendo = finish === 'switch';
-  const colors = {
-    xboxFront: `
-      float coverage = smoothstep(0.04, 0.98, diffuseColor.r);
-      float red = smoothstep(0.018, 0.11, diffuseColor.r - max(diffuseColor.g, diffuseColor.b));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mix(0.29, 0.71, coverage)), red);
-      diffuseColor.rgb = mix(diffuseColor.rgb, cwPaint * (0.52 + 0.53 * coverage), cwPainted * red);
-    `,
-    xboxBack: `
-      float tone = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722));
-      diffuseColor.rgb = mix(diffuseColor.rgb, cwPaint * (.49 + tone * .68), cwPainted * smoothstep(.08,.29,tone));
-    `,
-    xboxButtons: `
-      float red = smoothstep(0.018, 0.11, diffuseColor.r - max(diffuseColor.g, diffuseColor.b));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mix(.018,.075,diffuseColor.r)), red);
-    `,
-    switch: `
-      vec2 panel = cwPoint.xy;
-      float stickDistance = min(distance(panel, vec2(-1.496,.754)), distance(panel, vec2(.720,0.0)));
-      float ring = (1.0 - smoothstep(.43,.52,stickDistance)) * smoothstep(.62,.90,cwPoint.z);
-      float caps = (1.0 - smoothstep(.29,.36,stickDistance)) * smoothstep(.92,1.02,cwPoint.z);
-      float actionDistance = min(
-        min(distance(panel, vec2(1.429,1.125)), distance(panel, vec2(1.856,.754))),
-        min(distance(panel, vec2(1.429,.383)), distance(panel, vec2(1.001,.754))));
-      float menuDistance = min(min(distance(panel, vec2(-.664,1.159)), distance(panel, vec2(.675,1.159))),
-        min(distance(panel, vec2(.394,.754)), distance(panel, vec2(-.382,.754))));
-      float action = (1.0 - smoothstep(.192,.235,actionDistance)) * smoothstep(.73,.83,cwPoint.z);
-      float menus = (1.0 - smoothstep(.105,.133,menuDistance)) * smoothstep(.74,.81,cwPoint.z);
-      vec2 crossPoint = abs(panel - vec2(-.832,0.0));
-      float crossShape = min(max(crossPoint.x/.137,crossPoint.y/.39), max(crossPoint.x/.39,crossPoint.y/.137));
-      float dpad = (1.0 - smoothstep(.88,1.02,crossShape)) * smoothstep(.69,.84,cwPoint.z);
-      float shoulders = smoothstep(1.43,1.62,cwPoint.y) * smoothstep(.92,1.28,abs(cwPoint.x))
-        * (1.0 - smoothstep(.43,.67,cwPoint.z));
-      vec3 housing = mix(vec3(.074,.083,.101), cwPaint, cwPainted);
-      vec3 trim = mix(vec3(.123,.138,.165), vec3(.051,.059,.072), caps);
-      diffuseColor.rgb = mix(housing, trim, ring);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.054,.059,.070), max(max(action,menus),max(dpad,shoulders)));
-    `,
-  };
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.cwPaint = paint.color;
-    shader.uniforms.cwPainted = paint.active;
-    if (nintendo) {
-      shader.vertexShader = 'varying vec3 cwPoint;\n' + shader.vertexShader.replace('#include <project_vertex>',
-        'cwPoint = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
-      shader.fragmentShader = 'varying vec3 cwPoint;\n' + shader.fragmentShader;
-    }
-    shader.fragmentShader = 'uniform vec3 cwPaint;\nuniform float cwPainted;\n' + shader.fragmentShader;
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
-      #include <map_fragment>
-      ${colors[finish]}
-    `);
-  };
-  material.customProgramCacheKey = () => 'clickwave-finish-' + finish;
-}
-
-function ownMesh(geometry, material) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.userData.sceneNoPick = mesh.userData.sceneOwnGeometry = true;
-  return mesh;
-}
-
-function addSwitchLegend(group, glyph, center, size) {
-  if (!switchLegendTextures.has(glyph)) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    ctx.font = '700 80px system-ui, sans-serif';
-    ctx.fillStyle = '#f1f2f4';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(glyph, 64, 65);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    switchLegendTextures.set(glyph, texture);
-  }
-  const mesh = ownMesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({
-    map: switchLegendTextures.get(glyph), transparent: true, depthWrite: false, toneMapped: false,
-  }));
-  mesh.position.copy(center).add(new THREE.Vector3(0, 0, .013));
-  group.add(mesh);
-  return mesh;
-}
-
-function bindSurfaceControls(controls, physicalParts, motionGroups, positions, { surface = 'front', labels } = {}) {
+function bindSurfaceControls(controls, physicalParts, motionGroups, positions, { surface = 'front' } = {}) {
   const zones = Object.entries(positions).map(([key, [x, y, z, radius]]) => {
     const center = new THREE.Vector3(x, y, z);
     const shoulder = key.endsWith('Shoulder'), trigger = key.endsWith('Trigger');
@@ -132,10 +30,9 @@ function bindSurfaceControls(controls, physicalParts, motionGroups, positions, {
       control.glows[0].position.set(0, .06, 0);
     }
     control.physical = true;
-    control.showPressGlow = trigger && !!labels;
     if (stickSide) placeStickDirections(controls, key);
     motionGroups.push(motion);
-    return { center, radius, axis, motion, pivot, wide, top, stickSide, legend: labels?.get(key) };
+    return { center, radius, axis, motion, pivot, wide, top, stickSide };
   });
   const layers = [];
   const point = new THREE.Vector3();
@@ -181,9 +78,6 @@ function bindSurfaceControls(controls, physicalParts, motionGroups, positions, {
   const rotation = new THREE.Matrix4();
   const rest = new THREE.Vector3();
   return () => {
-    for (const { center, axis, motion, legend } of zones) {
-      if (legend) legend.position.copy(center).addScaledVector(axis, motion.motion - .013);
-    }
     for (const { base, position, edits, affected, inverse } of layers) {
       for (const i of affected) position.setXYZ(i, base.getX(i), base.getY(i), base.getZ(i));
       for (const { indices, weights, offsets, motion, axis } of edits) {
@@ -270,18 +164,15 @@ function buildModel(name, original, { rotateX = 0, rotateY = 0, width = 5.4, sur
   const group = new THREE.Group();
   const visual = original.clone(true);
   const colors = new Map();
-  const paint = { color: { value: new THREE.Color() }, active: { value: 0 } };
   const solidPaint = [];
   visual.traverse((object) => {
     if (!object.isMesh) return;
     object.userData.sceneNoPick = true;
     const redShell = name === 'mouse' && /^mouse_(deck|shell)$/.test(object.name);
-    const xboxFinish = name === 'xbox' && (/_part_08$/.test(object.name) ? 'xboxFront' :
-      /_part_23$/.test(object.name) ? 'xboxBack' : /_part_1[5-9]$/.test(object.name) ? 'xboxButtons' : '');
     const psStick = family === 'playstation' && /^ps_(left|right)Stick_/.test(object.name);
     const clone = (material) => {
       const psShell = family === 'playstation' && material.name === 'Material' && !object.name.startsWith('ps_');
-      const id = material.uuid + (redShell ? '/mouse' : xboxFinish ? '/' + xboxFinish : psStick ? '/stick' : psShell ? '/shell' : '');
+      const id = material.uuid + (redShell ? '/mouse' : psStick ? '/stick' : psShell ? '/shell' : '');
       if (!colors.has(id)) {
         const copy = material.clone();
         if (redShell) {
@@ -289,7 +180,6 @@ function buildModel(name, original, { rotateX = 0, rotateY = 0, width = 5.4, sur
           copy.map = null;
           copy.roughness = .40;
         }
-        if (xboxFinish || name === 'nintendo') paintedMaterial(copy, xboxFinish || 'switch', paint);
         if (psStick) copy.color.set('#3c3c42');
         if (redShell || psShell) solidPaint.push([copy, copy.color.clone()]);
         colors.set(id, copy);
@@ -358,9 +248,7 @@ function buildModel(name, original, { rotateX = 0, rotateY = 0, width = 5.4, sur
     addControl('forward', 0.40, -0.025, 0.20);
   } else {
     const familyLayout = {
-      xbox: { leftStick: [-.27,.25], rightStick: [.12,.02], dpad: [-.30,-.02], face: [.29,.10], shoulders: .42, menus: [-.09,.21], guide: [0,.30] },
       playstation: { leftStick: [-.173,.45], rightStick: [.173,.45], dpad: [-.31,.25], face: [.28,.27], shoulders: .46, menus: [-.01,.25], guide: [0,.20] },
-      nintendo: { leftStick: [-.114,.308], rightStick: [.183,.003], dpad: [-.16,.016], face: [.30,0], shoulders: .42, menus: [-.08,.23], guide: [0,.10] },
     }[family];
     const point = (key, xy, radius) => addControl(key, xy[0], xy[1], radius);
     const dirs = [['Up',0,1],['Right',1,0],['Down',0,-1],['Left',-1,0]];
@@ -449,23 +337,6 @@ function buildModel(name, original, { rotateX = 0, rotateY = 0, width = 5.4, sur
       wheelInput.physical = true;
       scroll = (dir) => { axle.rotation.x += (dir < 0 ? -1 : 1) * .21; };
     }
-  } else if (family === 'xbox') {
-    const part = (index) => physicalParts.filter(({ object }) => object.name.endsWith('_part_' + index));
-    const buttons = { north: '12', east: '13', south: '14', west: '11', back: '16', start: '15', guide: '22' };
-    for (const [key, index] of Object.entries(buttons)) bindPhysical(key, part(index));
-    bindPhysical('leftStick', part('19'), { stickSide: 'left', travel: .145 });
-    bindPhysical('rightStick', part('18'), { stickSide: 'right', travel: .145 });
-    const trigger = { axis: UP, travel: .058, hinge: -.58 };
-    bindPhysical('leftTrigger', part('21'), trigger);
-    bindPhysical('rightTrigger', part('20'), trigger);
-    deform = bindSurfaceControls(controls, part('10'), motionGroups, XBOX_BUMPERS);
-    const dpad = part('09');
-    bindPhysical('dpadDown', dpad, { keys: D_PAD.map(([key]) => key), rocker: true, travel: .045 });
-    if (dpad.length) {
-      const p = dpad[0], c = p.center, z = p.box.max.z + .035;
-      for (const [key, dx, dy] of D_PAD)
-        controls.get(key)?.object.position.set(c.x + dx * p.size.x * .30, c.y + dy * p.size.y * .30, z);
-    }
   } else if (family === 'playstation') {
     for (const key of PAD_KEYS) {
       const parts = physicalParts.filter(({ object }) => object.name.startsWith('ps_' + key + '_'));
@@ -478,30 +349,21 @@ function buildModel(name, original, { rotateX = 0, rotateY = 0, width = 5.4, sur
         hinge: trigger ? -.60 : shoulder ? -.13 : 0,
       });
     }
-  } else if (family === 'nintendo') {
-    const labels = new Map(Object.entries(SWITCH_LEGENDS).map(([key, glyph]) => {
-      const [x, y, z] = SWITCH_BUTTONS[key];
-      return [key, addSwitchLegend(group, glyph, new THREE.Vector3(x, y, z), key.length < 6 ? .24 : .19)];
-    }));
-    deform = bindSurfaceControls(controls, physicalParts, motionGroups, SWITCH_BUTTONS, { labels });
   }
 
   return { group, controls, motionGroups, deform, scroll, sharedGeometry: true, sharedTextures: true,
     colors(palette) {
       const color = palette.devices[name === 'mouse' ? name : family];
-      paint.active.value = color ? 1 : 0;
-      if (color) paint.color.value.set(color);
-      for (const [material, original] of solidPaint) material.color.copy(color ? paint.color.value : original);
+      for (const [material, original] of solidPaint) {
+        if (color) material.color.set(color);
+        else material.color.copy(original);
+      }
     },
   };
 }
 
 export function buildAssetMouse() { return loadModel('mouse', { width: 2.72, rotateY: Math.PI, surface: 'top' }); }
 export function buildAssetPad(family) {
-  const models = { xbox: 'xbox', playstation: 'ps', nintendo: 'nintendo' };
-  return loadModel(models[family], {
-    rotateX: family === 'nintendo' ? 0 : Math.PI / 2,
-    rotateY: family === 'playstation' ? Math.PI : 0,
-    family,
-  });
+  if (family !== 'playstation') return buildController(family);
+  return loadModel('ps', { rotateX: Math.PI / 2, rotateY: Math.PI, family });
 }

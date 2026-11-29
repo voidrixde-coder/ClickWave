@@ -26,6 +26,8 @@ On first launch, ClickWave guides you through language, terms and privacy, appea
 
 ClickWave detects Xbox, PlayStation, and Nintendo controllers connected through your operating system over USB or Bluetooth. Unknown controllers use the Xbox model for the preview. Browser mode supports standard-mapped gamepads while the page is active.
 
+The [code signing policy](CODE_SIGNING.md) describes the Windows signing workflow. The [privacy policy](PRIVACY.md) covers input, local storage and update requests.
+
 ## Windows updates
 
 The installed Windows app checks GitHub at startup and every two minutes. The top-right status shows availability and download progress. Choose **Restart now** to install a downloaded update immediately, or let ClickWave install it on the next launch. Manual checks and automatic update preferences are under **Settings → Updates**.
@@ -45,6 +47,19 @@ For unpackaged Windows GNU builds, place the x64 WebView2 SDK loader DLL beside 
 The native background audio engine supports WAV, MP3, FLAC, AAC/MP4 and Vorbis. Opus audio can still be previewed in the interface. Native Opus playback remains open.
 
 Build an installer with `rust/installer/build.ps1` and supply the paths to `makensis.exe`, `SDL2.dll` and SDL's license using `-Nsis`, `-SdlDll` and `-SdlLicense`. For a signed build, supply `-CertificateThumbprint` from a trusted Windows code-signing identity. The build verifies the signatures on the app and installer.
+
+### Microsoft Store package
+
+ClickWave can be packaged as MSIX for Store signing. Use the package name, publisher, and publisher display name from [Product identity in Partner Center](https://learn.microsoft.com/windows/apps/publish/view-app-identity-details). Use the x64 Rust release binary and the matching x64 runtime DLLs.
+
+```powershell
+./rust/installer/build-msix.ps1 -MakeAppx $makeAppxPath -Executable $clickWaveExe `
+  -SdlDll $sdlDll -SdlLicense $sdlLicense -WebView2Loader $webView2Loader `
+  -PackageName $packageName -Publisher $publisher -PublisherDisplayName $publisherDisplayName `
+  -Version 3.1.1.0
+```
+
+The resulting package uses Store-managed updates. The standalone app's registry-based startup setting is unavailable in the Store edition. Submit the MSIX using the assigned product identity for Microsoft Store certification and signing. Use a test environment for package testing.
 
 ### Electron build and browser preview
 
