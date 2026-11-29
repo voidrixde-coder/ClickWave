@@ -77,12 +77,12 @@ jobs:
       - name: Verify the full unsigned build
         if: '!inputs.sign'
         run: |
-          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL LICENSE.txt) -OutputDirectory build/unsigned-check
+          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL README-SDL.txt) -OutputDirectory build/unsigned-check
 
       - name: Build the desktop executable from the public checkout
         if: inputs.sign
         run: |
-          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL LICENSE.txt) -ApplicationOnly -OutputDirectory build/application-unsigned
+          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL README-SDL.txt) -ApplicationOnly -OutputDirectory build/application-unsigned
 
       - name: Prepare the application artifact for SignPath
         if: inputs.sign
@@ -118,7 +118,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $exe = 'build/application-signed/ClickWave.exe'
           ./rust/installer/verify-signature.ps1 -File $exe -Version $env:RELEASE_VERSION
-          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL LICENSE.txt) -SignedApplication $exe -OutputDirectory build/installer-unsigned
+          ./rust/installer/build.ps1 -Nsis $env:CLICKWAVE_NSIS -Target x86_64-pc-windows-msvc -SdlDll (Join-Path $env:CLICKWAVE_SDL SDL2.dll) -SdlLicense (Join-Path $env:CLICKWAVE_SDL README-SDL.txt) -SignedApplication $exe -OutputDirectory build/installer-unsigned
 
       - name: Prepare the installer artifact for SignPath
         if: inputs.sign
