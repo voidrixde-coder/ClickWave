@@ -43,7 +43,13 @@ jobs:
           }
 
           $scoopCommand = Join-Path $scoop 'bin/scoop.ps1'
-          & $scoopCommand install $manifest --no-update-scoop
+          & $scoopCommand bucket add clickwave https://github.com/voidrixde-coder/scoop-clickwave
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $published = Get-Content -LiteralPath (Join-Path $env:SCOOP 'buckets/clickwave/bucket/clickwave-np.json') -Raw | ConvertFrom-Json
+          if (($published | ConvertTo-Json -Depth 8 -Compress) -cne ($package | ConvertTo-Json -Depth 8 -Compress)) {
+            throw 'The Scoop bucket manifest does not match the tested package.'
+          }
+          & $scoopCommand install clickwave/clickwave-np --no-update-scoop
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $app = Join-Path $env:SCOOP 'apps/clickwave-np/current'
           foreach ($file in 'ClickWave.exe', 'Uninstall.exe', 'SDL2.dll', 'WebView2Loader.dll', 'renderer/index.html') {
