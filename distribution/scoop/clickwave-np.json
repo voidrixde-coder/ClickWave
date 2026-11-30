@@ -16,10 +16,15 @@
         ]
     },
     "uninstaller": {
-        "file": "Uninstall.exe",
-        "args": [
-            "/S",
-            "_?=$dir"
+        "script": [
+            "$uninstaller = Join-Path ([IO.Path]::GetTempPath()) ('clickwave-uninstall-' + [Guid]::NewGuid().ToString('N') + '.exe')",
+            "try {",
+            "    Copy-Item -LiteralPath \"$dir\\Uninstall.exe\" -Destination $uninstaller -ErrorAction Stop",
+            "    $process = Start-Process -FilePath $uninstaller -ArgumentList \"/S _?=$dir\" -Wait -PassThru -WindowStyle Hidden",
+            "    if ($process.ExitCode -ne 0) { throw \"ClickWave uninstaller exited with code $($process.ExitCode).\" }",
+            "} finally {",
+            "    if (Test-Path -LiteralPath $uninstaller) { Remove-Item -LiteralPath $uninstaller -Force }",
+            "}"
         ]
     },
     "bin": "ClickWave.exe",

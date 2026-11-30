@@ -55,4 +55,6 @@ jobs:
 
           & $scoopCommand uninstall clickwave-np
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((Test-Path -LiteralPath $app) -or (Test-Path -LiteralPath $registry)) { throw 'The Scoop uninstall left the app registered.' }
+          if (Test-Path -LiteralPath $registry) { throw 'The Scoop uninstall left the app registered.' }
+          $versionDirectory = Join-Path (Split-Path $app -Parent) $package.version
+          if ((Test-Path -LiteralPath $app) -or (Test-Path -LiteralPath $versionDirectory)) { throw 'The Scoop uninstall left application files.' }
