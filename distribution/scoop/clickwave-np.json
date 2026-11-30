@@ -1,0 +1,36 @@
+{
+    "version": "3.0.0",
+    "description": "Play customizable sounds for keyboard, mouse, and controller input.",
+    "homepage": "https://voidrixde-coder.github.io/ClickWave/",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/voidrixde-coder/ClickWave/releases/download/v3.0.0/ClickWave-3.0.0-Windows-x64.exe#/installer.exe",
+            "hash": "d606d5355c5ce054131902edbef62b67242ceb44e6feca7ada329b3f7ec76a4f"
+        }
+    },
+    "installer": {
+        "args": [
+            "/S",
+            "/D=$dir"
+        ]
+    },
+    "uninstaller": {
+        "file": "Uninstall.exe",
+        "args": [
+            "/S",
+            "_?=$dir"
+        ]
+    },
+    "bin": "ClickWave.exe",
+    "checkver": {
+        "github": "https://github.com/voidrixde-coder/ClickWave"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/voidrixde-coder/ClickWave/releases/download/v$version/ClickWave-$version-Windows-x64.exe#/installer.exe"
+            }
+        }
+    }
+}
