@@ -21,6 +21,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $env:SCOOP = Join-Path $env:RUNNER_TEMP 'Scoop QA'
+          foreach ($directory in 'shims', 'buckets', 'cache', 'persist') {
+            New-Item -ItemType Directory -Path (Join-Path $env:SCOOP $directory) -Force | Out-Null
+          }
           $scoop = Join-Path $env:SCOOP 'apps/scoop/current'
           git init $scoop
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -40,7 +43,7 @@ jobs:
           }
 
           $scoopCommand = Join-Path $scoop 'bin/scoop.ps1'
-          & $scoopCommand install $manifest
+          & $scoopCommand install $manifest --no-update-scoop
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $app = Join-Path $env:SCOOP 'apps/clickwave-np/current'
           foreach ($file in 'ClickWave.exe', 'Uninstall.exe', 'SDL2.dll', 'WebView2Loader.dll', 'renderer/index.html') {
